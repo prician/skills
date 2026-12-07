@@ -1,6 +1,7 @@
 ---
 name: requirements
-description: "梳理产品需求、PRD、视觉方向或已有应用变更简报。仅在用户显式调用 $requirements 时使用。"
+description: "梳理产品需求、PRD、视觉方向或已有应用变更简报。仅在用户显式调用时使用。"
+disable-model-invocation: true
 ---
 
 # 需求与 PRD

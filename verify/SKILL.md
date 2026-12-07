@@ -1,6 +1,7 @@
 ---
 name: verify
-description: "完成针对性联调、回归、验收和真实结果检查。仅在用户显式调用 $verify 时使用。"
+description: "完成针对性联调、回归、验收和真实结果检查。仅在用户显式调用时使用。"
+disable-model-invocation: true
 ---
 
 # 联调与验收

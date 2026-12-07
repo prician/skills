@@ -1,6 +1,7 @@
 ---
 name: develop
-description: "自动协调开发与 QA 完成新项目切片或已有应用局部迭代。仅在用户显式调用 $develop 时使用。"
+description: "自动协调开发与 QA 完成新项目切片或已有应用局部迭代。仅在用户显式调用时使用。"
+disable-model-invocation: true
 ---
 
 # 开发编排

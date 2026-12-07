@@ -1,6 +1,7 @@
 ---
 name: choose
-description: "比较比赛题目并辅助用户确定最终选题。仅在用户显式调用 $choose 时使用。"
+description: "比较比赛题目并辅助用户确定最终选题。仅在用户显式调用时使用。"
+disable-model-invocation: true
 ---
 
 # 选题

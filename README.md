@@ -1,6 +1,6 @@
 # Workflow Skills
 
-一套面向 Codex 的轻量 AI 开发工作流 Skill，用于把产品想法从选题、需求、切片、设计推进到开发、自动 QA 和最终验收。
+一套面向 Codex 和 Claude Code 的轻量 AI 开发工作流 Skill，用于把产品想法从选题、需求、切片、设计推进到开发、自动 QA 和最终验收。
 
 这套 Skill 的重点不是增加流程数量，而是减少无效上下文、控制范围膨胀，并让开发 Agent 在内部自动协调测试。
 
@@ -112,6 +112,15 @@ cp workflow-rules.md "${CODEX_HOME:-$HOME/.codex}/skills/"
 $requirements
 ```
 
+### Claude Code
+
+```bash
+claude plugin marketplace add prician/skills
+claude plugin install ai-dev-workflow-skills@prician
+```
+
+Claude Code 使用 `/choose`、`/requirements` 等斜杠命令；Codex 使用 `$choose`、`$requirements`。
+
 ## 目录结构
 
 ```text
@@ -158,3 +167,7 @@ $requirements
 ## 状态
 
 这是第一版工作流 Skill。真实多 Agent 闭环和不同项目场景仍需要继续实际测试和迭代。
+
+## License
+
+MIT

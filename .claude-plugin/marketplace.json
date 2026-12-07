@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "prician",
+  "description": "AI development workflow skills for Codex and Claude Code.",
+  "owner": {
+    "name": "prician"
+  },
+  "plugins": [
+    {
+      "name": "ai-dev-workflow-skills",
+      "source": "./",
+      "description": "A scoped AI development workflow with planning, parallel development, and automated QA.",
+      "category": "productivity"
+    }
+  ]
+}

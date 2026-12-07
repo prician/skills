@@ -1,6 +1,7 @@
 ---
 name: slice
-description: "把已确认 PRD 拆成纵向切片、依赖和并行开发计划。仅在用户显式调用 $slice 时使用。"
+description: "把已确认 PRD 拆成纵向切片、依赖和并行开发计划。仅在用户显式调用时使用。"
+disable-model-invocation: true
 ---
 
 # MVP 切片与并行计划

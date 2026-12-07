@@ -1,6 +1,7 @@
 ---
 name: design
-description: "确认技术架构、接口契约、文件所有权和测试边界。仅在用户显式调用 $design 时使用。"
+description: "确认技术架构、接口契约、文件所有权和测试边界。仅在用户显式调用时使用。"
+disable-model-invocation: true
 ---
 
 # 架构与接口契约
