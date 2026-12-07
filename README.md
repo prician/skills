@@ -97,13 +97,16 @@ QA 在开发开始时同步启动。开发 Agent 负责实现和主流程冒烟�
 
 ## 安装
 
-将仓库中的 Skill 目录和共享规则放入 Codex 的 Skills 目录。
-
 ```bash
-
+git clone https://github.com/prician/skills.git
+cd skills
+mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
+cp -R choose requirements slice design develop qa verify \
+  "${CODEX_HOME:-$HOME/.codex}/skills/"
+cp workflow-rules.md "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
 
-安装后重新打开 Codex 会话，然后显式调用对应 Skill，例如：
+所有 Skill 必须和 `workflow-rules.md` 放在同一级目录。安装后重新打开 Codex 会话：
 
 ```text
 $requirements
