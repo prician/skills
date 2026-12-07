@@ -1,0 +1,5 @@
+interface:
+  display_name: "多Agent开发"
+  short_description: "按切片协调多 Agent 开发，或在已有应用上完成局部迭代"
+policy:
+  allow_implicit_invocation: false

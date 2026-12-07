@@ -1,0 +1,5 @@
+interface:
+  display_name: "架构与契约"
+  short_description: "确认技术架构、接口契约、文件所有权和测试边界与命令"
+policy:
+  allow_implicit_invocation: false

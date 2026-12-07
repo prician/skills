@@ -1,0 +1,5 @@
+interface:
+  display_name: "选题"
+  short_description: "比较多个比赛题目，辅助用户选择最终选题并启动工作流"
+policy:
+  allow_implicit_invocation: false
