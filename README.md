@@ -11,6 +11,7 @@
 - 共享工作流规则，避免每个 Skill 重复维护
 - 目标项目自动创建 `planning/` 和 `planning/process.md`
 - PRD、架构或设计缺失时先询问用户，不自行编造
+- PRD 确认后可选择 Dribbble 风格参考，自动提供 3-5 个设计链接
 - `$develop` 自动创建开发和 QA Agent
 - QA 与开发并行运行，失败自动修复并重跑，最多两轮
 - 每个阶段只读取当前任务需要的文档和代码
@@ -20,7 +21,7 @@
 | Skill | 用途 |
 |---|---|
 | `$choose` | 比较题目并辅助确定最终选题 |
-| `$requirements` | 梳理需求、PRD、视觉方向或已有应用变更简报 |
+| `$requirements` | 梳理需求、PRD、已有应用变更简报，以及可选的 Dribbble 风格参考 |
 | `$slice` | 把 PRD 拆成纵向切片、依赖和 QA 启动条件 |
 | `$design` | 确认技术架构、接口契约、文件所有权和测试 seam |
 | `$develop` | 自动协调开发 Agent 和 QA Agent 完成开发 |
@@ -51,6 +52,8 @@ $requirements
 ```
 
 涉及交互、状态或接口变化时，按需插入 `$design`。
+
+PRD 确认后，Skill 会询问是否需要设计风格建议；需要时从 Dribbble 提供 3-5 个参考，用户确认后写入 PRD。
 
 ## 自动创建的文件
 
