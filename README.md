@@ -14,6 +14,7 @@
 - PRD 确认后可选择 Dribbble 风格参考，提供 3-5 个设计链接
 - 切片写成 ticket，并记录 `Blocked by`
 - `$implement` 按 ticket 状态调度单 Agent 或多 Agent，并创建质量验证 Agent
+- ticket 完成后可增量串联，不必等待全部开发结束
 - 质量验证可并行运行，失败后自动修复并重跑，同一失败最多两轮
 
 ## Skills
@@ -67,6 +68,10 @@ PRD 确认后，Skill 会询问是否需要设计风格建议；需要时从 Dri
 确认后在 `planning/tickets/` 中为每个 ticket 创建独立文件，不创建合并的 tasks 或 tickets 总表。主 Agent 只派发所有 blocker 都已完成的 ticket。
 
 宽重构使用 `expand → migrate → contract → integrate-and-verify` 的 `linear` 链，不强行制造可独立演示的中间切片；这类工作默认由单 Agent 顺序执行。
+
+### 增量集成
+
+子 Agent 完成 ticket 后提交 Handoff 摘要。主 Agent 可以把接口稳定、文件不冲突的已完成子集先串联，其他 Worker 继续执行；串联后交给质量验证的 `integration` 范围测试。最终完整主流程仍由 `$verify` 重新验收。
 
 ## 自动创建的文件
 

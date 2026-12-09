@@ -1,6 +1,6 @@
 ---
 name: quality
-description: "在开发过程中编写并运行针对性单元测试、契约测试和关键回归检查，独立验证 ticket 行为。可由 implement 自动调用，也可由用户显式调用。"
+description: "独立验证单个 ticket 或主 Agent 串联后的增量集成批次，编写并运行针对性测试、契约测试和关键回归检查。可由 implement 自动调用，也可由用户显式调用。"
 ---
 
 # 质量验证
@@ -10,15 +10,31 @@ description: "在开发过程中编写并运行针对性单元测试、契约测
 1. 完整读取 `../workflow-rules.md`。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
-4. 读取当前 ticket、Quality Kickoff、`planning/design.md` 中的测试边界（seam）和接口契约，以及相关代码和 diff。
+4. 读取 Quality Kickoff，确认本次 `scope` 是 `ticket` 还是 `integration`。
 5. 如果缺少 Quality Kickoff、测试边界（seam）或验收标准，先询问用户是否能提供对应文档或补充要求；不要猜测测试范围。
-6. 只读取当前 ticket 相关内容，不读取其他 ticket、无关模块或完整聊天记录。
+6. 只读取当前 scope 需要的内容，不读取无关模块或完整聊天记录。
 7. 不修改产品代码、PRD、架构或接口契约。
 8. 不自动进入 `$verify`。
 
+## 验证范围
+
+### `ticket`
+
+- 读取当前 ticket、`planning/design.md` 中对应契约，以及相关代码和 diff。
+- 验证当前 ticket 验收标准、接口契约和关键回归。
+- 不要求其他 ticket 已经完成。
+
+### `integration`
+
+- 读取 PRD 主流程、跨模块接口契约、本次集成涉及的 ticket ID 和状态，以及集成后的代码和 diff。
+- 验证主 Agent 本次串联的 ticket 子集，检查跨模块契约、关键回归和该批次的主链路。
+- 可以在其他无关 ticket 仍在执行时运行，不要求整个项目全部完成。
+- 本次验证通过后才能把对应 ticket 标记为 `done`。
+- 不替代 `$verify` 对整个项目的最终主流程和验收。
+
 ## 职责
 
-- 根据 ticket 验收标准和冻结接口编写针对性测试。
+- 根据当前 scope 的验收标准和冻结接口编写针对性测试。
 - 优先覆盖核心业务逻辑、组件关键状态、接口契约和容易回归的行为。
 - 开发产生可运行结果后立即运行相关测试，不必等待所有功能完成。
 - Bug 修复 ticket 必须先运行复现测试或可执行检查，确认修复前失败。
@@ -46,10 +62,11 @@ description: "在开发过程中编写并运行针对性单元测试、契约测
 
 至少报告：
 
+- 本次 scope 和涉及的 ticket ID
 - 新增或修改的测试
 - 执行的测试命令
 - 真实通过、失败和未覆盖项
 - 阻塞原因
 - 建议实现 Agent 修复的最小范围
 
-完成当前 ticket 的质量验证后停止，不自动进入 `$verify`。
+完成当前 scope 的质量验证后停止，不自动进入 `$verify`。

@@ -122,7 +122,7 @@ planning/process.md
 
 每个 ticket 使用稳定 ID，并维护：
 
-- `status`：`ready`、`blocked`、`in-progress`、`done`
+- `status`：`ready`、`blocked`、`in-progress`、`integration`、`done`
 - `blocked_by`：真正阻止开工的 ticket ID
 - `owner`：`main` 或 `worker`
 - `parallel_safe`：是否可与其他 ticket 并行
@@ -136,6 +136,16 @@ expand → migrate batch → contract → integrate-and-verify
 
 `linear` 链默认只能由单 Agent 顺序执行。只有批次之间不影响同一文件或接口时，才允许并行迁移。
 
+## 增量集成
+
+- 子 Agent 完成实现后提交 Handoff 摘要：修改文件、接口变化、本地验证、串联请求、集成前置条件和风险。
+- 主 Agent 将实现完成的 ticket 标记为 `integration`，不直接标记为 `done`。
+- 主 Agent 维护 integration frontier，只串联接口稳定、文件没有被其他 Worker 占用且可以安全连接的 ticket 子集。
+- 增量集成不要求等待所有 ticket 完成；已完成的安全子集可以先串联，其他 Worker 继续执行。
+- 主 Agent 完成串联和集成冒烟后，调用 `scope: integration` 的质量验证。
+- 质量验证通过后，对应 ticket 才能进入 `done`；失败时退回修复并重新集成。
+- 不设置固定的最终 integration ticket；最终完整主流程和验收由 `$verify` 重新执行。
+
 ## 开发与质量验证
 
 - `$implement` 按 ticket 的实际状态和 `blocked_by` 计算 ready frontier。
@@ -145,9 +155,11 @@ expand → migrate batch → contract → integrate-and-verify
 - 多 Agent 模式：1 个主控 + 2-3 个实现 Worker + 1 个质量验证 Agent。
 - 用户确认执行批次和 Agent 分配后才启动 Agent，但不得超过数量上限。
 - 质量验证必须通过 model-invoked 的 `quality` Skill 调用；子 Agent 不可用时改为同一会话串行验证。
-- 实现 Worker 只完成自己的 ticket；主控负责模块串联、接口处理和集成；质量验证负责跨模块回归；`$verify` 负责最终主流程验收。
+- 实现 Worker 只完成自己的 ticket；主控维护 integration frontier，负责模块串联、接口处理和增量集成。
+- 质量验证支持 `ticket` 和 `integration` 两种范围；对应 ticket 完成增量集成和验证后才能标记为 `done`。
 - 质量验证只修改测试、测试数据和测试脚本，不修改产品代码。
-- 实现 Agent 必须自跑编译和最重要主流程的冒烟测试。
+- 实现 Agent 必须自跑编译和局部冒烟；主 Agent 必须运行每次增量集成的冒烟测试。
+- `$verify` 负责最终完整主流程、联调和验收，不替代每次增量集成。
 - 同一个失败最多修复两轮；仍失败停止并汇报。
 - 质量验证优先核心逻辑、接口契约和回归风险，不追求覆盖率。
 - 新功能不强制完整 TDD；Bug 修复必须先写复现失败的测试或可执行检查。

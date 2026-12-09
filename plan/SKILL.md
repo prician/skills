@@ -35,6 +35,7 @@ disable-model-invocation: true
 - `Blocked by`
 - 初始状态：`ready` 或 `blocked`
 - 是否有 `linear` 宽重构链
+- 生命周期：`ready/blocked → in-progress → integration → done`
 
 切片规则：
 
@@ -42,9 +43,9 @@ disable-model-invocation: true
 2. 第一个可开工切片优先形成 walking skeleton：用最小实现跑通从入口到结果的最短端到端主链路，先确认各层能串起来，再扩展功能。
 3. 以 3-6 个切片为软目标，实际数量以每个切片能否在一个 fresh context 内完成为准。
 4. 只有真正阻止开工的 ticket 才写入 `Blocked by`，不要把所有相关内容都算作阻塞。
-5. 存在同一文件、同一接口或同一状态源修改时，增加顺序边或集成 ticket，不能假装可以并行。
+5. 存在同一文件、同一接口或同一状态源修改时，增加顺序边或标记必须由主 Agent 串联，不能假装可以并行。
 6. 所有 blocker ID 必须存在，依赖图不能有环，至少有一个 `ready` 节点。
-7. 宽重构使用 `linear` 链：先 expand，再分批迁移，最后 contract，并增加集成验证 ticket；这条链不承诺每个中间 ticket 都能独立演示，但每个迁移批次必须保持现有行为不回归。
+7. 宽重构使用 `linear` 链：先 expand，再分批迁移，最后 contract，并增加集成验证步骤；这条链不承诺每个中间 ticket 都能独立演示，但每个迁移批次必须保持现有行为不回归。
 
 宽重构的典型例子：
 
@@ -89,7 +90,7 @@ disable-model-invocation: true
 5. ticket 只引用 `planning/design.md` 的契约章节，不复制完整接口内容。
 6. ticket 不写会快速过期的实现步骤或大段代码；需要保留的决策片段除外。
 7. 同一个 ticket 只能有一个核心用户结果。
-8. 所有 ticket 完成后必须有最终集成和回归节点。
+8. ticket 实现完成后先进入 `integration`，由主 Agent 判断能否立即串联；不要求等所有 ticket 完成。质量验证通过后才能进入 `done`。
 
 阶段二完成后，向用户展示：
 
@@ -145,9 +146,19 @@ linear_chain: none
 ## Out of scope
 
 - 本 ticket 明确不做的事项
+
+## Handoff
+
+- 实现摘要：
+- 修改文件：
+- 接口或契约变化：
+- 本地验证：
+- 请求主 Agent 串联：
+- 集成前置条件：
+- 风险：
 ```
 
-状态只使用 `ready`、`blocked`、`in-progress`、`done`。
+状态只使用 `ready`、`blocked`、`in-progress`、`integration`、`done`。
 
 `linear_chain` 使用 `none`、`expand`、`migrate`、`contract`、`integrate`。
 

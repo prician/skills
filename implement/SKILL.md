@@ -36,10 +36,14 @@ disable-model-invocation: true
 1. 以 ticket 文件中的实际 `status` 和 `blocked_by` 为准，不凭聊天记录判断。
 2. `ready` 表示所有 blocker 都已 `done`，可以开始。
 3. `blocked`、存在未完成 blocker 或依赖图有环时，不得派发。
-4. 一个 ticket 完成并通过必要检查后，由主控或当前实现 Agent 将它标记为 `done`，然后重新计算 ready frontier。
-5. 同一文件、同一接口或同一状态源存在冲突的 ticket 必须串行。
-6. `linear_chain` 非 `none` 的宽重构链默认使用单 Agent 顺序执行。
-7. 没有 ready ticket 但仍有未完成 ticket 时，停止并报告阻塞，不要绕过依赖。
+4. Worker 完成实现后，先报告 Handoff 摘要；主控把 ticket 标记为 `integration`，不能直接标记为 `done`。
+5. 主控维护 integration frontier：在状态为 `integration` 的 ticket 中，选择接口稳定、文件没有被其他 Worker 占用且可以安全串联的子集。
+6. 增量集成不要求等待所有 ticket 完成。主控可以先串联已完成的 0、1，同时让 2、3 继续执行。
+7. 主 Agent 串联完成并运行集成冒烟后，交给质量验证的 `integration` 范围测试；通过后才把 ticket 标记为 `done`。
+8. 质量验证失败时，将 ticket 退回 `in-progress` 或保持 `integration`，修复后重新串联和验证。
+9. 同一文件、同一接口或同一状态源存在冲突的 ticket 必须串行。
+10. `linear_chain` 非 `none` 的宽重构链默认使用单 Agent 顺序执行。
+11. 没有 ready ticket 但仍有未完成 ticket 时，先检查是否有可执行的 integration frontier；没有则停止并报告阻塞。
 
 ## 模式选择
 
@@ -62,7 +66,8 @@ Agent 数量上限：
 
 ```text
 ### Quality Kickoff
-- 当前 ticket：
+- scope：ticket 或 integration
+- 当前 ticket 或集成批次：
 - 关键行为：
 - 接口或测试边界（seam）：
 - 允许修改的测试文件：
@@ -72,18 +77,20 @@ Agent 数量上限：
 - 期望结果：
 ```
 
-质量验证 Agent 使用新上下文时，只接收 Quality Kickoff、必要的项目规则、相关 design 章节、当前 ticket、相关代码和 diff。
+质量验证 Agent 使用新上下文时，只接收 Quality Kickoff、必要的项目规则、相关 design 章节、相关 ticket、当前代码和 diff。`integration` 范围还需要接收本次集成涉及的 ticket ID、接口变化和主链路范围。
 
 ## 单 Agent 模式
 
 1. 展示执行范围和验证计划，取得用户确认。
-2. 创建 Quality Kickoff，并调用 `quality` Skill；没有子 Agent 时记录为串行质量验证。
+2. 创建 `scope: ticket` 的 Quality Kickoff，并调用 `quality` Skill；没有子 Agent 时记录为串行质量验证。
 3. Bug 修复 ticket 先由质量验证写复现检查并确认修复前失败，再进入实现；其他 ticket 可直接实现。
 4. 实现当前 ticket，只修改 ticket 允许的文件。
 5. 运行局部编译和最关键的冒烟测试。
-6. 产生可运行结果后，让质量验证运行当前 ticket 的相关测试或可执行检查。
-7. 根据失败结果修复并重跑；同一个失败最多修复两轮，仍失败时停止并汇报。
-8. ticket 通过后更新状态，再进入下一个 ready ticket。
+6. 填写 Handoff 摘要，将 ticket 状态改为 `integration`。
+7. 由同一个实现 Agent 完成主 Agent 的串联工作并运行集成冒烟。
+8. 创建 `scope: integration` 的 Quality Kickoff，让质量验证运行集成批次的主流程和回归检查。
+9. 根据失败结果修复并重跑；同一个失败最多修复两轮，仍失败时停止并汇报。
+10. 质量验证通过后将 ticket 标记为 `done`，再进入下一个 ready ticket。
 
 纯视觉改动仍要走质量验证，但优先截图、渲染或冒烟检查；没有合理的单元测试边界（seam）时，说明原因。
 
@@ -94,9 +101,11 @@ Agent 数量上限：
 主控负责：
 
 - 读取 ticket 状态并维护 ready frontier。
+- 读取 `integration` ticket 的 Handoff 摘要，维护 integration frontier。
 - 按 ticket 的 `owner`、`parallel_safe` 和文件边界分配 Worker。
-- 创建 Quality Kickoff 并启动质量验证。
-- 处理接口变更、文件冲突和集成。
+- 创建 `scope: ticket` 和 `scope: integration` 的 Quality Kickoff，并启动质量验证。
+- 处理接口变更、文件冲突、模块串联和集成。
+- 在集成安全时立即串联已完成子集，不等待所有 Worker 结束。
 - 检查新需求是否越界；默认暂缓。
 - 只由主控更新共享 ticket 状态和 `planning/process.md`。
 - 不重复开发已经分配给 Worker 的文件。
@@ -115,20 +124,22 @@ Agent 数量上限：
 完成标准：{ticket 的验收标准}
 
 遇到接口不清、依赖未完成或阻塞超过 10 分钟，停止并汇报，不要猜。
-完成后报告：ticket ID、修改文件、验证结果、问题、下一步。
+完成后报告 Handoff：ticket ID、实现摘要、修改文件、接口或契约变化、本地验证、请求串联的内容、集成前置条件、风险。
 ```
 
 ### 多 Agent 执行顺序
 
 1. 主控计算 ready frontier，展示本轮 Worker 和质量验证计划，取得用户确认。
 2. Bug 修复 ticket 先由质量验证写复现检查并确认修复前失败，再启动对应 Worker。
-3. 其他 ticket 同时启动本轮 Worker 和质量验证。
+3. 其他 ticket 同时启动本轮 Worker，并运行 `scope: ticket` 的质量验证。
 4. Worker 实现 ticket，只修改自己的文件范围，并运行局部编译、冒烟和必要测试。
-5. 质量验证根据 ticket 契约和验收标准运行针对性测试，不修改产品代码。
-6. 主控集成 Worker 结果，处理冲突并更新 ticket 状态。
-7. 出现新的 ready ticket 时，先展示下一批计划，确认后再派发。
-8. 所有 ticket 完成后，质量验证运行跨模块回归。
-9. 同一个失败最多修复两轮；仍失败时停止并汇报实际结果。
+5. Worker 完成并提交 Handoff 摘要后，主控把 ticket 标记为 `integration`，再计算 integration frontier。
+6. 主控选择可安全串联的 ticket 子集，完成接口对接、文件合并和集成冒烟；其他 Worker 可以继续执行。
+7. 主控创建 `scope: integration` 的 Quality Kickoff，让质量验证测试本次集成批次，不修改产品代码。
+8. 质量验证通过后将对应 ticket 标记为 `done`；失败则退回修复并重新集成。
+9. 出现新的 ready ticket 时，先展示下一批计划，确认后再派发。
+10. 所有 ticket 完成后停止当前批次；最终完整主流程和验收由 `$verify` 重新执行。
+11. 同一个失败最多修复两轮；仍失败时停止并汇报实际结果。
 
 ## 测试边界
 
@@ -143,8 +154,9 @@ Agent 数量上限：
 
 - 实现 Agent 只修改当前 ticket 允许的产品文件。
 - 质量验证 Agent 只修改测试、测试数据和测试脚本。
-- 主控只负责协调、接口和集成。
+- 主控负责协调、接口、集成胶水代码和已完成 ticket 的集成修改。
 - 主控不能修改 Worker 正在负责的文件。
+- 主控将 ticket 标记为 `integration` 后，才能接管其文件进行串联。
 - 同一文件不能同时分配给两个 Agent。
 
 ## 进度记录
