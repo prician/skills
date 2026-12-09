@@ -1,0 +1,169 @@
+---
+name: plan
+description: "把已确认 PRD 和整体技术方案拆成带阻塞依赖的纵向切片，并为每个 ticket 生成独立执行文件。仅在用户显式调用时使用。"
+disable-model-invocation: true
+---
+
+# 切片与 Ticket 计划
+
+## 执行前
+
+1. 完整读取 `../workflow-rules.md`。
+2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
+3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
+4. 读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md` 和已有 ticket。
+5. 如果 PRD 缺失，停止计划并提示先执行 `$spec`。
+6. 如果整体技术方案缺失，停止计划并提示先执行 `$design`。
+7. 已有 App 的单个组件迭代且不涉及跨模块依赖或接口变化时，可以跳过本阶段。
+8. 本阶段只做切片、ticket 和执行计划，不写产品代码，不自动进入开发。
+9. 所有写入、生成 ticket 和 Agent 分配方案都必须先展示并取得用户确认。
+
+## 目标
+
+把已确认需求和技术边界变成可计算的 ticket DAG：主 Agent 能根据阻塞关系找到可开工任务，子 Agent 能只读取一个 ticket 和相关上下文完成工作。
+
+## 阶段一：纵向切片 DAG
+
+先把 PRD 拆成纵向切片，不按前端、后端、数据库横向拆。
+
+每个切片至少包含：
+
+- 稳定 ID，例如 `T01`
+- 标题
+- 用户可见结果
+- 验收标准
+- `Blocked by`
+- 初始状态：`ready` 或 `blocked`
+- 是否有 `linear` 宽重构链
+
+切片规则：
+
+1. 默认每个切片贯穿完成该用户行为所需的各层，能够独立演示或验证。
+2. 第一个可开工切片优先形成 walking skeleton：用最小实现跑通从入口到结果的最短端到端主链路，先确认各层能串起来，再扩展功能。
+3. 以 3-6 个切片为软目标，实际数量以每个切片能否在一个 fresh context 内完成为准。
+4. 只有真正阻止开工的 ticket 才写入 `Blocked by`，不要把所有相关内容都算作阻塞。
+5. 存在同一文件、同一接口或同一状态源修改时，增加顺序边或集成 ticket，不能假装可以并行。
+6. 所有 blocker ID 必须存在，依赖图不能有环，至少有一个 `ready` 节点。
+7. 宽重构使用 `linear` 链：先 expand，再分批迁移，最后 contract，并增加集成验证 ticket；这条链不承诺每个中间 ticket 都能独立演示，但每个迁移批次必须保持现有行为不回归。
+
+宽重构的典型例子：
+
+- 全库重命名字段或符号
+- 统一共享类型或数据协议
+- 批量替换接口调用方式
+
+这类工作不强行做普通纵向切片。`linear` 链默认只能由单 Agent 顺序执行，只有批次彼此独立且不影响同一文件时，才允许并行迁移。
+
+阶段一完成后，向用户展示：
+
+- 最短可演示主链路
+- walking skeleton
+- 全部切片及其 ID、结果、验收、`Blocked by`
+- P0 与暂缓范围
+- `linear` 链和原因
+
+等待用户确认。用户未确认前，不进入阶段二，也不写 ticket。
+
+## 阶段二：逐切片细化并生成 ticket
+
+只有阶段一确认后，才逐切片补齐执行信息。
+
+每个 ticket 至少确定：
+
+- 建议归属：主 Agent 或子 Agent
+- 是否可并行以及原因
+- 测试边界（seam）：可从公共接口稳定观察行为的测试位置
+- 验证方式或测试命令
+- 允许修改的文件或目录
+- 禁止修改的文件
+- 需要读取的 design 契约章节
+- Definition of Done
+- 明确不做什么
+
+细化规则：
+
+1. 每个 ticket 必须能在一个 fresh context 内完成；超出时继续拆分。
+2. 子 Agent ticket 必须有明确文件边界，且不能与正在并行的其他 ticket 交叉。
+3. 无法保证文件隔离或接口稳定的工作归主 Agent。
+4. `linear` 链、同文件冲突和接口未冻结的任务必须标记为不可并行。
+5. ticket 只引用 `planning/design.md` 的契约章节，不复制完整接口内容。
+6. ticket 不写会快速过期的实现步骤或大段代码；需要保留的决策片段除外。
+7. 同一个 ticket 只能有一个核心用户结果。
+8. 所有 ticket 完成后必须有最终集成和回归节点。
+
+阶段二完成后，向用户展示：
+
+- ticket 文件清单
+- 每个 ticket 的建议归属和并行性
+- 文件冲突与串行约束
+- 需要写入或更新的文件
+
+再次等待用户确认。用户未确认前，不创建或修改任何 ticket 文件。
+
+## Ticket 文件格式
+
+确认后，在 `planning/tickets/` 下为每个 ticket 创建独立文件，不创建合并的 tasks 或 tickets 总表。
+
+文件名使用 `NN-slug.md`，按依赖顺序编号，编号从 `01` 开始。
+
+```markdown
+---
+id: T01
+status: ready
+blocked_by: []
+owner: main
+parallel_safe: true
+linear_chain: none
+---
+
+# T01: Ticket 标题
+
+## What to build
+
+从用户或调用方视角描述这个 ticket 完成后可观察到的结果。
+
+## Acceptance criteria
+
+- [ ] 验收标准 1
+- [ ] 验收标准 2
+
+## Verification
+
+- 测试边界（seam）：
+- 验证方式或命令：
+
+## File boundary
+
+- 允许修改：
+- 禁止修改：
+
+## Context
+
+- design 契约章节：
+- 其他上下文：
+
+## Out of scope
+
+- 本 ticket 明确不做的事项
+```
+
+状态只使用 `ready`、`blocked`、`in-progress`、`done`。
+
+`linear_chain` 使用 `none`、`expand`、`migrate`、`contract`、`integrate`。
+
+## 完成条件
+
+用户确认 ticket 明细后：
+
+1. 创建 `planning/tickets/`，并按 ticket 拆分文件。
+2. 在 `planning/design.md` 中维护 ticket 目录索引，只链接 ticket 文件，不复制 ticket 内容。
+3. 更新 `planning/process.md` 的当前状态并追加一行摘要。
+4. 提示下一步使用 `$implement`，不要自动执行。
+
+## 禁止事项
+
+- 不写完整技术架构。
+- 不绕过已确认的整体技术方案。
+- 不设计多个并行版本。
+- 不为并行增加没有必要的 Agent。
+- 不在用户确认前创建 ticket 或启动后续执行。

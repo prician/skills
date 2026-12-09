@@ -11,7 +11,7 @@ disable-model-invocation: true
 1. 完整读取 `../workflow-rules.md`。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
-4. 只执行选题，不自动进入需求、架构或开发。
+4. 只执行选题，不自动进入需求、设计或开发。
 
 ## 工作方式
 
@@ -39,4 +39,4 @@ disable-model-invocation: true
 1. 更新 `planning/process.md` 的当前状态。
 2. 追加一行选题摘要。
 3. 不把比较过程写入 `process.md`。
-4. 提示用户下一步可显式调用 `$requirements`，不要自动执行。
+4. 提示用户下一步可显式调用 `$spec`，不要自动执行。

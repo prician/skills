@@ -1,5 +1,0 @@
-interface:
-  display_name: "质量测试"
-  short_description: "在开发过程中编写并运行针对性单元测试、契约测试和关键回归检查"
-policy:
-  allow_implicit_invocation: true

@@ -1,5 +1,5 @@
 interface:
-  display_name: "需求与PRD"
+  display_name: "需求与规格"
   short_description: "确认产品范围、PRD、视觉方向，并整理已有应用变更简报"
 policy:
   allow_implicit_invocation: false

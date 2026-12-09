@@ -11,11 +11,11 @@ disable-model-invocation: true
 1. 完整读取 `../workflow-rules.md`。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
-4. 新项目读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md` 和相关代码。
+4. 新项目读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md`、`planning/tickets/` 和相关代码。
 5. 已有 App 的局部变更只读取相关需求、设计、代码和当前变更简报。
 6. 如果缺少 PRD、变更简报或验收标准，先询问用户是否能提供对应文档；按共享规则整理并确认后再继续；没有文档则提示回到需求阶段。
-7. 如果 P0 主链路或当前变更尚未完成，先说明缺口，不要进入最终验收。
-8. `$verify` 不复用开发阶段 QA 结果作为最终结论；QA 结果只能作为参考，最终验收必须重新执行必要检查。
+7. 如果 P0 主链路、当前变更或 ticket 状态尚未完成，先说明缺口，不要进入最终验收。
+8. `$verify` 不复用开发阶段的质量验证结果作为最终结论；质量验证结果只能作为参考，最终验收必须重新执行必要检查。
 
 ## 新项目联调
 

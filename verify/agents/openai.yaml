@@ -1,5 +1,5 @@
 interface:
   display_name: "联调验收"
-  short_description: "按需求完成针对性联调、回归、验收、演示和真实结果检查"
+  short_description: "按需求和 ticket 完成针对性联调、回归、验收、演示和真实结果检查"
 policy:
   allow_implicit_invocation: false

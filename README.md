@@ -1,31 +1,31 @@
 # Workflow Skills
 
-一套面向 Codex 和 Claude Code 的轻量 AI 开发工作流 Skill，用于把产品想法从选题、需求、切片、设计推进到开发、自动 QA 和最终验收。
+面向 Codex 和 Claude Code 的轻量开发工作流。
 
-这套 Skill 的重点不是增加流程数量，而是减少无效上下文、控制范围膨胀，并让开发 Agent 在内部自动协调测试。
+每个阶段先展示方案，确认后再写文件或启动 Agent，开发任务按 ticket 依赖图执行。
 
 ## 特性
 
-- 7 个可独立调用的阶段 Skill
+- 7 个阶段 Skill，覆盖选题、规格、设计、计划、开发、质量验证和验收
 - 新项目和已有 App 局部迭代使用不同路径
-- 共享工作流规则，避免每个 Skill 重复维护
-- 目标项目自动创建 `planning/` 和 `planning/process.md`
-- PRD、架构或设计缺失时先询问用户，不自行编造
-- PRD 确认后可选择 Dribbble 风格参考，自动提供 3-5 个设计链接
-- `$develop` 自动创建开发和 QA Agent
-- QA 与开发并行运行，失败自动修复并重跑，最多两轮
-- 每个阶段只读取当前任务需要的文档和代码
+- 共享 `workflow-rules.md`，避免每个 Skill 重复维护
+- 当前阶段确认后自动创建 `planning/` 和 `planning/process.md`
+- PRD、整体设计或 ticket 缺失时先询问用户，不自行编造
+- PRD 确认后可选择 Dribbble 风格参考，提供 3-5 个设计链接
+- 切片写成 ticket，并记录 `Blocked by`
+- `$implement` 按 ticket 状态调度单 Agent 或多 Agent，并创建质量验证 Agent
+- 质量验证可并行运行，失败后自动修复并重跑，同一失败最多两轮
 
 ## Skills
 
 | Skill | 用途 |
 |---|---|
 | `$choose` | 比较题目并辅助确定最终选题 |
-| `$requirements` | 梳理需求、PRD、已有应用变更简报，以及可选的 Dribbble 风格参考 |
-| `$slice` | 把 PRD 拆成纵向切片、依赖和 QA 启动条件 |
-| `$design` | 确认技术架构、接口契约、文件所有权和测试 seam |
-| `$develop` | 自动协调开发 Agent 和 QA Agent 完成开发 |
-| `$qa` | 编写并运行针对性测试；可被 `$develop` 自动调用 |
+| `$spec` | 梳理需求、PRD、已有应用变更简报和视觉方向 |
+| `$design` | 确认整体技术方案、模块边界、核心接口和主要风险 |
+| `$plan` | 生成纵向切片 DAG，确认后为每个 ticket 生成独立执行文件 |
+| `$implement` | 按 ticket 阻塞图协调主 Agent、子 Agent 和质量验证完成开发 |
+| `$quality` | 独立编写并运行针对性测试、契约测试和关键回归检查 |
 | `$verify` | 执行最终联调、回归、验收和演示检查 |
 
 ## 工作流
@@ -33,31 +33,44 @@
 ### 新项目
 
 ```text
-$choose
-→ $requirements
-→ $slice
+→ $choose
+→ $spec
 → $design
-→ $develop
+→ $plan
+→ $implement
 → $verify
 ```
+
+`$implement` 会在执行过程中通过 model-invoked 的 `$quality` 完成质量验证。
 
 ### 已有 App 的局部变更
 
 纯视觉或单组件改动：
 
 ```text
-$requirements
-→ $develop
+→ $spec
+→ $implement
 → $verify
 ```
 
-涉及交互、状态或接口变化时，按需插入 `$design`。
+涉及交互、状态或接口变化时，按需插入 `$design`；需要跨模块并行时再插入 `$plan`。
 
 PRD 确认后，Skill 会询问是否需要设计风格建议；需要时从 Dribbble 提供 3-5 个参考，用户确认后写入 PRD。
 
+## 切片与 Ticket
+
+`$plan` 使用两次确认：
+
+1. 确认纵向切片 DAG、阻塞边和验收标准。
+2. 确认每个 ticket 的文件边界、主/子 Agent 归属和验证方式。
+
+确认后在 `planning/tickets/` 中为每个 ticket 创建独立文件，不创建合并的 tasks 或 tickets 总表。主 Agent 只派发所有 blocker 都已完成的 ticket。
+
+宽重构使用 `expand → migrate → contract → integrate-and-verify` 的 `linear` 链，不强行制造可独立演示的中间切片；这类工作默认由单 Agent 顺序执行。
+
 ## 自动创建的文件
 
-Skill 会在目标项目中自动创建：
+Skill 会在当前阶段确认后自动创建：
 
 ```text
 planning/
@@ -71,32 +84,35 @@ planning/
 ├── prd.md
 ├── architecture.md
 ├── design.md
+├── tickets/
+│   ├── 01-*.md
+│   └── 02-*.md
 └── process.md
 ```
 
 如果 PRD、架构或设计文档缺失，Skill 会先询问用户是否能提供现成文档。不会创建空白占位内容并假装已经完成。
 
-## 开发与 QA
+## 开发与质量验证
 
-`$develop` 支持两种模式：
+`$implement` 支持两种执行模式：
 
-### 单开发 Agent
+### 单 Agent
 
 ```text
-1 个主开发 Agent + 1 个 QA
+1 个实现 Agent + 1 个质量验证 Agent
 ```
 
-适用于已有 App 的小需求、单组件或单卡片迭代。
+适用于已有 App 的小需求、单组件迭代、宽重构链，以及无法安全并行的 ticket。
 
 ### 多 Agent
 
 ```text
-1 个主控 + 2-3 个开发 Worker + 1 个 QA
+1 个主控 + 2-3 个实现 Worker + 1 个质量验证 Agent
 ```
 
-适用于新项目或可以拆成多个独立模块的大功能。
+只用于多个 ready ticket 可以并行且文件边界不冲突的场景。
 
-QA 在开发开始时同步启动。开发 Agent 负责实现和主流程冒烟测试，QA 负责针对性单元测试、组件测试、接口契约测试和关键回归。
+质量验证 Agent 独立运行针对性测试、契约测试和关键回归，不修改产品代码。新功能不强制完整 TDD；Bug 修复必须先写复现失败的测试或可执行检查。
 
 ## 安装
 
@@ -104,7 +120,7 @@ QA 在开发开始时同步启动。开发 Agent 负责实现和主流程冒烟�
 git clone https://github.com/prician/skills.git
 cd skills
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R choose requirements slice design develop qa verify \
+cp -R choose spec design plan implement quality verify \
   "${CODEX_HOME:-$HOME/.codex}/skills/"
 cp workflow-rules.md "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
@@ -112,7 +128,7 @@ cp workflow-rules.md "${CODEX_HOME:-$HOME/.codex}/skills/"
 所有 Skill 必须和 `workflow-rules.md` 放在同一级目录。安装后重新打开 Codex 会话：
 
 ```text
-$requirements
+$spec
 ```
 
 ### Claude Code
@@ -122,7 +138,7 @@ claude plugin marketplace add prician/skills
 claude plugin install ai-dev-workflow-skills@prician
 ```
 
-Claude Code 使用 `/choose`、`/requirements` 等斜杠命令；Codex 使用 `$choose`、`$requirements`。
+Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`、`$spec`。
 
 ## 目录结构
 
@@ -132,11 +148,11 @@ Claude Code 使用 `/choose`、`/requirements` 等斜杠命令；Codex 使用 `$
 ├── choose/
 │   ├── SKILL.md
 │   └── agents/openai.yaml
-├── requirements/
-├── slice/
+├── spec/
 ├── design/
-├── develop/
-├── qa/
+├── plan/
+├── implement/
+├── quality/
 └── verify/
 ```
 
@@ -145,12 +161,18 @@ Claude Code 使用 `/choose`、`/requirements` 等斜杠命令；Codex 使用 `$
 ## 设计原则
 
 - 不猜需求：不确定时只问一个关键问题
+- 确认后执行：阶段动作、文件写入和新 Agent 批次先展示再执行
 - 范围冻结：PRD 确认后，新需求默认暂缓
-- 先主链路：前 50% 开发时间优先打通可演示流程
-- 最小上下文：只读取当前阶段需要的文档和相关代码
-- 单一设计文档：不生成 designV2、designV3 等重复版本
-- 自动 QA：开发无论大小都要经过测试闭环
+- 先整体后切片：整体技术方案先于 ticket 拆分
+- 先主链路：优先打通最短可运行流程，再扩展功能
+- 单一契约源：`design.md` 管接口和约束，ticket 管执行状态
+- 最小上下文：子 Agent 只读取自己的 ticket 和相关契约
 - 如实汇报：未验证、失败和阻塞项必须单独列出
+
+## 版本
+
+- **v1**：支持从选题、需求、设计、切片、开发、质量验证到验收的基础闭环，并提供单/多 Agent 开发。
+- **v2（当前）**：将整体设计前置，加入依赖切片、tickets 和任务图调度。
 
 ## 适用场景
 
@@ -159,17 +181,13 @@ Claude Code 使用 `/choose`、`/requirements` 等斜杠命令；Codex 使用 `$
 - 实现产品 MVP
 - 已有项目的小功能或单组件迭代
 - 需要多个 Agent 并行开发的独立模块
-- 希望开发过程中自动包含 QA 的 Codex 工作流
+- 希望开发过程中自动包含质量验证的工作流
 
 不适合：
 
 - 需要完整企业级审批流程的项目
 - 没有明确需求边界的大型重构
 - 需要长期多人协作和复杂发布治理的项目
-
-## 状态
-
-这是第一版工作流 Skill。真实多 Agent 闭环和不同项目场景仍需要继续实际测试和迭代。
 
 ## License
 

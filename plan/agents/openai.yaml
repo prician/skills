@@ -1,0 +1,5 @@
+interface:
+  display_name: "切片与 Ticket"
+  short_description: "生成纵向切片 DAG，确认后为每个 ticket 生成独立执行文件"
+policy:
+  allow_implicit_invocation: false

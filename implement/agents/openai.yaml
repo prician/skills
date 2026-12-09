@@ -1,0 +1,5 @@
+interface:
+  display_name: "开发执行"
+  short_description: "按 ticket 阻塞图协调主 Agent、子 Agent 和质量验证完成开发"
+policy:
+  allow_implicit_invocation: false

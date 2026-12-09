@@ -1,0 +1,5 @@
+interface:
+  display_name: "质量验证"
+  short_description: "独立编写并运行针对性测试、契约测试和关键回归检查"
+policy:
+  allow_implicit_invocation: true

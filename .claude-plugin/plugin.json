@@ -1,19 +1,19 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "ai-dev-workflow-skills",
-  "version": "0.1.0",
-  "description": "A scoped AI development workflow with planning, parallel development, and automated QA.",
+  "version": "0.2.0",
+  "description": "A scoped AI development workflow with specification, ticket planning, parallel implementation, and quality verification.",
   "license": "MIT",
   "author": {
     "name": "prician"
   },
   "skills": [
     "./choose",
-    "./requirements",
-    "./slice",
+    "./spec",
     "./design",
-    "./develop",
-    "./qa",
+    "./plan",
+    "./implement",
+    "./quality",
     "./verify"
   ]
 }

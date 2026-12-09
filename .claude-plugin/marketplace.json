@@ -9,7 +9,7 @@
     {
       "name": "ai-dev-workflow-skills",
       "source": "./",
-      "description": "A scoped AI development workflow with planning, parallel development, and automated QA.",
+      "description": "A scoped AI development workflow with specification, ticket planning, parallel implementation, and quality verification.",
       "category": "productivity"
     }
   ]
