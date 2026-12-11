@@ -6,7 +6,7 @@
 
 ## 特性
 
-- 7 个阶段 Skill，覆盖选题、规格、设计、计划、开发、质量验证和验收
+- 7 个阶段 Skill，覆盖选题、规格、设计、计划、开发、质量验证和验收；另有只读的 `$ask-prician` 提示下一步
 - 新项目和已有 App 局部迭代使用不同路径
 - 共享 `workflow-rules.md`，避免每个 Skill 重复维护
 - 当前阶段确认后自动创建 `planning/` 和 `planning/process.md`
@@ -18,6 +18,7 @@
 - 质量验证可并行运行，失败后自动修复并重跑，同一失败最多两轮
 - ticket 内每 5 个任务执行局部注意力检查，主 Agent 每 2 个主控任务或约 20 分钟执行全局检查
 - 注意力检查点强制保存续跑快照、重读目标和检查偏差，再恢复明确下一步
+- 忘记当前进度时可调用 `$ask-prician`，读取 planning 状态并提示下一步，不修改文件
 
 ## Skills
 
@@ -30,6 +31,14 @@
 | `$implement` | 按 ticket 阻塞图协调主 Agent、子 Agent 和质量验证完成开发 |
 | `$quality` | 独立编写并运行针对性测试、契约测试和关键回归检查 |
 | `$verify` | 执行最终联调、回归、验收和演示检查 |
+| `$ask-prician` | 读取 planning 进度和产物，提示下一步该调用哪个 Skill |
+
+## 版本
+
+- **v1**：支持从选题、需求、设计、切片、开发、质量验证到验收的基础闭环，并提供单/多 Agent 开发。
+- **v2**：将整体设计前置，加入依赖切片、tickets 和任务图调度。
+- **v2.1**：加入 ticket 内任务与主 Agent 双维度注意力检查点、续跑快照和上下文恢复。
+- **v2.2（当前）**：新增只读 `$ask-prician`，用于恢复当前进度并提示下一步 Skill。
 
 ## 工作流
 
@@ -59,6 +68,10 @@
 涉及交互、状态或接口变化时，按需插入 `$design`；需要跨模块并行时再插入 `$plan`。
 
 PRD 确认后，Skill 会询问是否需要设计风格建议；需要时从 Dribbble 提供 3-5 个参考，用户确认后写入 PRD。
+
+### 忘记当前进度
+
+任何阶段都可以调用 `$ask-prician`。它读取 `planning/process.md`、ticket 状态和关键产物，只告诉你当前阶段和下一步该调用哪个 Skill，不会修改文件或自动推进流程。
 
 ## 切片与 Ticket
 
@@ -133,7 +146,7 @@ planning/
 git clone https://github.com/prician/skills.git
 cd skills
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R choose spec design plan implement quality verify \
+cp -R choose spec design plan implement quality verify ask-prician \
   "${CODEX_HOME:-$HOME/.codex}/skills/"
 cp workflow-rules.md "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
@@ -166,7 +179,8 @@ Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`�
 ├── plan/
 ├── implement/
 ├── quality/
-└── verify/
+├── verify/
+└── ask-prician/
 ```
 
 `workflow-rules.md` 是所有 Skill 共享的工作流规则。每个 Skill 执行前都会先读取它。
@@ -181,12 +195,6 @@ Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`�
 - 单一契约源：`design.md` 管接口和约束，ticket 管执行状态
 - 最小上下文：子 Agent 只读取自己的 ticket 和相关契约
 - 如实汇报：未验证、失败和阻塞项必须单独列出
-
-## 版本
-
-- **v1**：支持从选题、需求、设计、切片、开发、质量验证到验收的基础闭环，并提供单/多 Agent 开发。
-- **v2**：将整体设计前置，加入依赖切片、tickets 和任务图调度。
-- **v2.1（当前）**：加入 ticket 内任务与主 Agent 双维度注意力检查点、续跑快照和上下文恢复。
 
 ## 适用场景
 
