@@ -42,7 +42,7 @@ disable-model-invocation: true
 4. Worker 完成实现后，先报告 Handoff 摘要；主控把 ticket 标记为 `integration`，不能直接标记为 `done`。
 5. 主控维护 integration frontier：在状态为 `integration` 的 ticket 中，选择接口稳定、文件没有被其他 Worker 占用且可以安全串联的子集。
 6. 增量集成不要求等待所有 ticket 完成。主控可以先串联已完成的 0、1，同时让 2、3 继续执行。
-7. 主 Agent 串联完成并运行集成冒烟后，交给质量验证的 `integration` 范围测试；通过后才把 ticket 标记为 `done`。
+7. 主 Agent 串联完成并运行集成冒烟后，交给质量验证的 `integration` 范围测试；通过后逐项确认验收标准，并在 ticket 的 `Acceptance result` 中记录证据和验收结论，结论为通过才把 ticket 标记为 `done`。
 8. 质量验证失败时，将 ticket 退回 `in-progress` 或保持 `integration`，修复后重新串联和验证。
 9. 同一文件、同一接口或同一状态源存在冲突的 ticket 必须串行。
 10. `linear_chain` 非 `none` 的宽重构链默认使用单 Agent 顺序执行。
@@ -168,7 +168,7 @@ Agent 数量上限：
 8. 由同一个实现 Agent 完成主 Agent 的串联工作并运行集成冒烟；每完成 4 个主控任务或约 45 分钟执行一次全局注意力检查。
 9. 创建 `scope: integration` 的 Quality Kickoff，让质量验证运行集成批次的主流程和回归检查。
 10. 根据失败结果修复并重跑；同一个失败最多修复两轮，仍失败时停止并汇报。
-11. 质量验证通过后将 ticket 标记为 `done`，再进入下一个 ready ticket。
+11. 质量验证通过后逐项确认验收标准，写入 `Acceptance result` 证据和验收结论；结论为通过后将 ticket 标记为 `done`，再进入下一个 ready ticket。
 
 纯视觉改动仍要走质量验证，但优先截图、渲染或冒烟检查；没有合理的单元测试边界（seam）时，说明原因。
 
@@ -209,7 +209,7 @@ Agent 数量上限：
 达到阈值时先标记待检查，不打断正在运行的命令。
 
 遇到接口不清、依赖未完成或阻塞超过 10 分钟，停止并汇报，不要猜。
-完成后报告 Handoff：ticket ID、实现摘要、修改文件、接口或契约变化、本地验证、请求串联的内容、集成前置条件、风险。
+完成后报告 Handoff：ticket ID、实现摘要、修改文件、接口或契约变化、本地验证、验收标准逐项自验结果与证据、请求串联的内容、集成前置条件、风险。
 ```
 
 ### 多 Agent 执行顺序
@@ -221,7 +221,7 @@ Agent 数量上限：
 5. Worker 完成并提交 Handoff 摘要后，主控把 ticket 标记为 `integration`，再计算 integration frontier。
 6. 主控选择可安全串联的 ticket 子集，完成接口对接、文件合并和集成冒烟；其他 Worker 可以继续执行。
 7. 主控创建 `scope: integration` 的 Quality Kickoff，让质量验证测试本次集成批次，不修改产品代码。
-8. 质量验证通过后将对应 ticket 标记为 `done`；失败则退回修复并重新集成。
+8. 质量验证通过后，主控逐项确认验收标准并写入对应 ticket 的 `Acceptance result`；验收结论为通过时将 ticket 标记为 `done`；失败则退回修复并重新集成。
 9. 主控每完成 4 个主控任务或距上次检查约 45 分钟，执行全局注意力检查；检查前保存续跑快照，检查后恢复明确下一步。
 10. 出现新的 ready ticket 时，先展示下一批计划，确认后再派发。
 11. 所有 ticket 完成后停止当前批次；最终完整主流程和验收由 `$verify` 重新执行。

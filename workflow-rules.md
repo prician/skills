@@ -150,6 +150,8 @@ planning/process.md
 
 测试边界（seam）是可以从公共接口稳定观察行为的测试位置，例如 API、公开服务方法、组件输入输出或 CLI。测试从 seam 验证行为，不依赖内部实现。
 
+每个 ticket 的验收标准必须可观察、可执行。进入 `done` 前必须在 ticket 的 `Acceptance result` 中逐项记录通过或失败、证据和最终验收结论，并由主 Agent确认。
+
 每个 ticket 使用稳定 ID，并维护：
 
 - `status`：`ready`、`blocked`、`in-progress`、`integration`、`done`
@@ -168,12 +170,12 @@ expand → migrate batch → contract → integrate-and-verify
 
 ## 增量集成
 
-- 子 Agent 完成实现后提交 Handoff 摘要：修改文件、接口变化、本地验证、串联请求、集成前置条件和风险。
+- 子 Agent 完成实现后提交 Handoff 摘要：修改文件、接口变化、本地验证、验收标准逐项自验结果与证据、串联请求、集成前置条件和风险。
 - 主 Agent 将实现完成的 ticket 标记为 `integration`，不直接标记为 `done`。
 - 主 Agent 维护 integration frontier，只串联接口稳定、文件没有被其他 Worker 占用且可以安全连接的 ticket 子集。
 - 增量集成不要求等待所有 ticket 完成；已完成的安全子集可以先串联，其他 Worker 继续执行。
 - 主 Agent 完成串联和集成冒烟后，调用 `scope: integration` 的质量验证。
-- 质量验证通过后，对应 ticket 才能进入 `done`；失败时退回修复并重新集成。
+- 质量验证通过后，主 Agent逐项确认验收标准并写入 `Acceptance result`；验收结论为通过时，对应 ticket 才能进入 `done`；失败时退回修复并重新集成。
 - 不设置固定的最终 integration ticket；最终完整主流程和验收由 `$verify` 重新执行。
 
 ## 开发与质量验证

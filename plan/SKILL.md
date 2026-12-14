@@ -90,7 +90,7 @@ disable-model-invocation: true
 5. ticket 只引用 `planning/design.md` 的契约章节，不复制完整接口内容。
 6. ticket 不写会快速过期的实现步骤或大段代码；需要保留的决策片段除外。
 7. 同一个 ticket 只能有一个核心用户结果。
-8. ticket 实现完成后先进入 `integration`，由主 Agent 判断能否立即串联；不要求等所有 ticket 完成。质量验证通过后才能进入 `done`。
+8. ticket 实现完成后先进入 `integration`，由主 Agent 判断能否立即串联；不要求等所有 ticket 完成。质量验证通过且主 Agent逐项确认验收标准后，才能进入 `done`。
 
 阶段二完成后，向用户展示：
 
@@ -153,9 +153,17 @@ linear_chain: none
 - 修改文件：
 - 接口或契约变化：
 - 本地验证：
+- 验收标准逐项自验结果与证据：
 - 请求主 Agent 串联：
 - 集成前置条件：
 - 风险：
+
+## Acceptance result
+
+- [ ] AC1：通过 / 失败
+  - 证据：
+- 验收结论：通过 / 不通过
+- 主 Agent确认：
 ```
 
 状态只使用 `ready`、`blocked`、`in-progress`、`integration`、`done`。
