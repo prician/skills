@@ -11,7 +11,7 @@ disable-model-invocation: true
 1. 完整读取 `../workflow-rules.md`。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
-4. 读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md` 和已有 ticket。
+4. 读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md` 和已有 ticket；把 PRD 的 P0 User Story、验收标准、Deferred ID、Out of Scope 和测试观察点作为切片输入。
 5. 如果 PRD 缺失，停止计划并提示先执行 `$spec`。
 6. 如果整体技术方案缺失，停止计划并提示先执行 `$design`。
 7. 已有 App 的单个组件迭代且不涉及跨模块依赖或接口变化时，可以跳过本阶段。
@@ -31,6 +31,7 @@ disable-model-invocation: true
 - 稳定 ID，例如 `T01`
 - 标题
 - 用户可见结果
+- 追溯的 User Story ID
 - 验收标准
 - `Blocked by`
 - 初始状态：`ready` 或 `blocked`
@@ -60,7 +61,7 @@ disable-model-invocation: true
 - 最短可演示主链路
 - walking skeleton
 - 全部切片及其 ID、结果、验收、`Blocked by`
-- P0 与暂缓范围
+- P0、Deferred ID 与 Out of Scope
 - `linear` 链和原因
 
 等待用户确认。用户未确认前，不进入阶段二，也不写 ticket。
@@ -73,7 +74,7 @@ disable-model-invocation: true
 
 - 建议归属：主 Agent 或子 Agent
 - 是否可并行以及原因
-- 测试边界（seam）：可从公共接口稳定观察行为的测试位置
+- 测试边界（seam）：可从公共接口稳定观察行为的测试位置；优先沿用 PRD 的测试观察点，新增或降低 seam 时说明理由并重新确认
 - 验证方式或测试命令
 - 允许修改的文件或目录
 - 禁止修改的文件
@@ -87,10 +88,11 @@ disable-model-invocation: true
 2. 子 Agent ticket 必须有明确文件边界，且不能与正在并行的其他 ticket 交叉。
 3. 无法保证文件隔离或接口稳定的工作归主 Agent。
 4. `linear` 链、同文件冲突和接口未冻结的任务必须标记为不可并行。
-5. ticket 只引用 `planning/design.md` 的契约章节，不复制完整接口内容。
+5. ticket 引用对应 User Story、Acceptance Criteria 和 `planning/design.md` 的契约章节，不复制完整接口内容。
 6. ticket 不写会快速过期的实现步骤或大段代码；需要保留的决策片段除外。
 7. 同一个 ticket 只能有一个核心用户结果。
 8. ticket 实现完成后先进入 `integration`，由主 Agent 判断能否立即串联；不要求等所有 ticket 完成。质量验证通过且主 Agent逐项确认验收标准后，才能进入 `done`。
+9. Deferred 项不进入当前 ticket；要恢复必须先更新 PRD 并获得用户确认。
 
 阶段二完成后，向用户展示：
 
@@ -141,6 +143,8 @@ linear_chain: none
 ## Context
 
 - design 契约章节：
+- User Story：
+- Acceptance Criteria：
 - 其他上下文：
 
 ## Out of scope
