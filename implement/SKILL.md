@@ -39,14 +39,14 @@ disable-model-invocation: true
 1. 以 ticket 文件中的实际 `status` 和 `blocked_by` 为准，不凭聊天记录判断。
 2. `ready` 表示所有 blocker 都已 `done`，可以开始。
 3. `blocked`、存在未完成 blocker 或依赖图有环时，不得派发。
-4. Worker 完成实现后，先报告 Handoff 摘要；主控把 ticket 标记为 `integration`，不能直接标记为 `done`。
-5. 主控维护 integration frontier：在状态为 `integration` 的 ticket 中，选择接口稳定、文件没有被其他 Worker 占用且可以安全串联的子集。
-6. 增量集成不要求等待所有 ticket 完成。主控可以先串联已完成的 0、1，同时让 2、3 继续执行。
-7. 主 Agent 串联完成并运行集成冒烟后，交给质量验证的 `integration` 范围测试；通过后逐项确认验收标准，并在 ticket 的 `Acceptance result` 中记录证据和验收结论，结论为通过才把 ticket 标记为 `done`。
-8. 质量验证失败时，将 ticket 退回 `in-progress` 或保持 `integration`，修复后重新串联和验证。
+4. Worker 完成实现和 ticket 内单测后，必须运行全量单测并报告 Handoff；主控把 ticket 标记为 `verifying`，不能直接标记为 `done`。
+5. 主控维护验证队列：按 Bug 复现、依赖门禁和高风险优先，普通切片随后；同一批只生成一次 `scope: batch` 的 Quality Kickoff。
+6. 质量 Agent按批次做独立粗粒度验证：契约、跨切片集成、关键端到端流程和回归；不逐 ticket重复运行全量单测，只在批次或依赖门禁处从干净环境复跑一次全量单测。
+7. 同一批次中的测试命令可以并行启动；失败判断、修复分流和逐 ticket验收结论必须串行记录，避免多 Worker 冲突。
+8. 质量验证和主 Agent逐项验收标准确认通过后，在 ticket 的 `Acceptance result` 中记录证据和结论，再把 ticket 标记为 `done`；失败时退回 `in-progress`。
 9. 同一文件、同一接口或同一状态源存在冲突的 ticket 必须串行。
 10. `linear_chain` 非 `none` 的宽重构链默认使用单 Agent 顺序执行。
-11. 没有 ready ticket 但仍有未完成 ticket 时，先检查是否有可执行的 integration frontier；没有则停止并报告阻塞。
+11. 没有 ready ticket 但仍有未完成 ticket 时，先处理验证队列；既没有 ready ticket 也没有可验证批次时，停止并报告阻塞。
 
 ## 模式选择
 
@@ -143,8 +143,8 @@ Agent 数量上限：
 
 ```text
 ### Quality Kickoff
-- scope：ticket 或 integration
-- 当前 ticket 或集成批次：
+- scope：ticket 或 batch
+- 当前 ticket 或验证批次：
 - 关键行为：
 - 接口或测试边界（seam）：
 - 允许修改的测试文件：
@@ -154,21 +154,19 @@ Agent 数量上限：
 - 期望结果：
 ```
 
-质量验证 Agent 使用新上下文时，只接收 Quality Kickoff、必要的项目规则、相关 design 章节、相关 ticket、当前代码和 diff。`integration` 范围还需要接收本次集成涉及的 ticket ID、接口变化和主链路范围。
+质量验证 Agent 使用新上下文时，只接收 Quality Kickoff、必要的项目规则、相关 design 章节、相关 ticket、当前代码和 diff。`batch` 范围还需要接收批次内 ticket ID、依赖关系、接口变化和待验证主链路。
 
 ## 单 Agent 模式
 
 1. 展示执行范围和验证计划，取得用户确认。
 2. 拆分当前 ticket 的自然执行任务并写入 `planning/todos.md`。
-3. 创建 `scope: ticket` 的 Quality Kickoff，并调用 `quality` Skill；没有子 Agent 时记录为串行质量验证。
-4. Bug 修复 ticket 先由质量验证写复现检查并确认修复前失败，再进入实现；其他 ticket 可直接实现。
-5. 实现当前 ticket，只修改 ticket 允许的文件；每完成 12 个任务执行一次局部注意力检查。
-6. 运行局部编译和最关键的冒烟测试。
-7. 填写 Handoff 摘要，将 ticket 状态改为 `integration`。
-8. 由同一个实现 Agent 完成主 Agent 的串联工作并运行集成冒烟；每完成 4 个主控任务或约 45 分钟执行一次全局注意力检查。
-9. 创建 `scope: integration` 的 Quality Kickoff，让质量验证运行集成批次的主流程和回归检查。
-10. 根据失败结果修复并重跑；同一个失败最多修复两轮，仍失败时停止并汇报。
-11. 质量验证通过后逐项确认验收标准，写入 `Acceptance result` 证据和验收结论；结论为通过后将 ticket 标记为 `done`，再进入下一个 ready ticket。
+3. Bug 修复 ticket 先创建 `scope: ticket` 的 Quality Kickoff，由质量验证写复现检查并确认修复前失败，再进入实现。
+4. 其他 ticket 直接实现；进入批次验证时再创建 `scope: batch` 的 Quality Kickoff。
+5. 实现当前 ticket 和 ticket 内单测，只修改 ticket 允许的文件；每完成 12 个任务执行一次局部注意力检查。
+6. 运行全量单测和最关键的冒烟测试，填写 Handoff 摘要，将 ticket 状态改为 `verifying`。
+7. 按验证队列生成批次 Quality Kickoff，由质量验证运行契约、集成、关键流程和回归检查；每完成 4 个主控任务或约 45 分钟执行一次全局注意力检查。
+8. 根据失败结果修复并重跑；同一个失败最多修复两轮，仍失败时停止并汇报。
+9. 质量验证通过后逐项确认验收标准，写入 `Acceptance result` 证据和验收结论；结论为通过后将 ticket 标记为 `done`，再进入下一个 ready ticket。
 
 纯视觉改动仍要走质量验证，但优先截图、渲染或冒烟检查；没有合理的单元测试边界（seam）时，说明原因。
 
@@ -179,11 +177,10 @@ Agent 数量上限：
 主控负责：
 
 - 读取 ticket 状态并维护 ready frontier。
-- 读取 `integration` ticket 的 Handoff 摘要，维护 integration frontier。
+- 读取 `verifying` ticket 的 Handoff 摘要，维护按优先级排序的验证队列。
 - 按 ticket 的 `owner`、`parallel_safe` 和文件边界分配 Worker。
-- 创建 `scope: ticket` 和 `scope: integration` 的 Quality Kickoff，并启动质量验证。
-- 处理接口变更、文件冲突、模块串联和集成。
-- 在集成安全时立即串联已完成子集，不等待所有 Worker 结束。
+- 创建 `scope: ticket` 或 `scope: batch` 的 Quality Kickoff，并启动质量验证。
+- 处理接口变更、依赖解锁、文件冲突和契约仲裁；不默认编写串联代码。
 - 维护 `planning/todos.md`、任务计数、续跑快照和注意力检查点。
 - 检查新需求是否越界；默认暂缓。
 - 只由主控更新共享 ticket 状态、`planning/todos.md` 和 `planning/process.md`。
@@ -197,40 +194,43 @@ Agent 数量上限：
 
 只负责：{ticket ID 和标题}
 只允许修改：{ticket 中列出的文件或目录}
-禁止修改：PRD、接口契约、其他 ticket、测试文件和其他 Agent 的文件
+禁止修改：PRD、接口契约、其他 ticket 的测试和其他 Agent 的文件
 接口依据：{design.md 对应章节}
 验证命令：{ticket 中的验证方式}
 完成标准：{ticket 的验收标准}
 执行任务：{todos.md 中当前 ticket 的任务清单}
 
+实现时同步编写 ticket 范围内的单测；完成前必须运行全量单测。
 每完成 12 个 ticket 内任务，在安全边界执行局部注意力检查：
 重读当前 ticket 的验收标准、Out of scope、文件边界和相关 design 章节，检查是否做偏、漏做或越界。
 检查后报告 CONTEXT RESTORED：原始任务、当前位置、剩余事项和恢复后的下一步。
 达到阈值时先标记待检查，不打断正在运行的命令。
 
 遇到接口不清、依赖未完成或阻塞超过 10 分钟，停止并汇报，不要猜。
-完成后报告 Handoff：ticket ID、实现摘要、修改文件、接口或契约变化、本地验证、验收标准逐项自验结果与证据、请求串联的内容、集成前置条件、风险。
+完成后报告 Handoff：ticket ID、实现摘要、修改文件、接口或契约变化、开发单测与全量单测结果、验收标准逐项自验结果与证据、依赖接口的验收状态、风险。
 ```
 
 ### 多 Agent 执行顺序
 
-1. 主控计算 ready frontier，展示本轮 Worker 和质量验证计划，取得用户确认。
+1. 主控计算 ready frontier，展示本轮 Worker、验证队列和批次计划，取得用户确认。
 2. Bug 修复 ticket 先由质量验证写复现检查并确认修复前失败，再启动对应 Worker。
-3. 其他 ticket 同时启动本轮 Worker，并运行 `scope: ticket` 的质量验证。
-4. Worker 实现 ticket，只修改自己的文件范围，并运行局部编译、冒烟和必要测试；每完成 12 个 ticket 内任务执行局部注意力检查并报告续跑位置。
-5. Worker 完成并提交 Handoff 摘要后，主控把 ticket 标记为 `integration`，再计算 integration frontier。
-6. 主控选择可安全串联的 ticket 子集，完成接口对接、文件合并和集成冒烟；其他 Worker 可以继续执行。
-7. 主控创建 `scope: integration` 的 Quality Kickoff，让质量验证测试本次集成批次，不修改产品代码。
-8. 质量验证通过后，主控逐项确认验收标准并写入对应 ticket 的 `Acceptance result`；验收结论为通过时将 ticket 标记为 `done`；失败则退回修复并重新集成。
-9. 主控每完成 4 个主控任务或距上次检查约 45 分钟，执行全局注意力检查；检查前保存续跑快照，检查后恢复明确下一步。
-10. 出现新的 ready ticket 时，先展示下一批计划，确认后再派发。
-11. 所有 ticket 完成后停止当前批次；最终完整主流程和验收由 `$verify` 重新执行。
-12. 同一个失败最多修复两轮；仍失败时停止并汇报实际结果。
+3. Worker 实现 ticket 和 ticket 内单测，只修改自己的文件范围；完成时运行全量单测，每完成 12 个 ticket 内任务执行局部注意力检查。
+4. Worker 提交 Handoff 后，主控把 ticket 标记为 `verifying` 并加入验证队列。
+5. 主控按 Bug、依赖门禁、高风险和普通切片的优先级组成验证批次，创建 `scope: batch` 的 Quality Kickoff。
+6. 质量验证从干净环境复跑批次全量单测一次，并执行契约、跨切片集成、关键流程和回归检查；测试命令可并行，结论串行记录。
+7. 质量验证通过后，主控逐项确认每个 ticket 的验收标准并写入 `Acceptance result`；通过则标记 `done`，失败则退回 `in-progress` 并重新排队。
+8. 主控每完成 4 个主控任务或距上次检查约 45 分钟，执行全局注意力检查；检查前保存续跑快照，检查后恢复明确下一步。
+9. 出现新的 ready ticket 时，先展示下一批计划，确认后再派发。
+10. 所有 ticket 完成后停止当前批次；最终完整主流程和验收由 `$verify` 重新执行。
+11. 同一个失败最多修复两轮；仍失败时停止并汇报实际结果。
 
 ## 测试边界
 
 - 新功能不强制完整 TDD，不要求每个行为先写失败测试。
 - Bug 修复 ticket 必须先写复现失败的测试或可执行检查，确认在修复前失败，再修改产品代码。
+- 开发 Agent负责编写 ticket 内单测，并在完成实现后运行全量单测；全量单测是提交门禁，不能推迟到 `$verify`。
+- 质量 Agent负责独立粗粒度验收，优先契约、跨切片集成、关键端到端流程和回归；不逐 ticket重复运行全量单测。
+- 同一批次或依赖门禁处，质量 Agent从干净环境复跑一次全量单测，作为独立基线。
 - 质量验证可以准备契约和回归检查，但不得为尚未完成的行为批量编写想象出来的测试。
 - 测试优先通过公共测试边界（public seam）观察行为；不 mock 内部协作者，不依赖私有方法或内部调用次数。
 - 预期值必须来自 PRD、design、已知样例或独立事实源，不能用实现自身的逻辑重算。
@@ -238,11 +238,11 @@ Agent 数量上限：
 
 ## 文件所有权
 
-- 实现 Agent 只修改当前 ticket 允许的产品文件。
-- 质量验证 Agent 只修改测试、测试数据和测试脚本。
-- 主控负责协调、接口、集成胶水代码和已完成 ticket 的集成修改。
+- 实现 Agent 只修改当前 ticket 允许的产品文件、单测、测试数据和测试脚本。
+- 质量验证 Agent 只修改独立验收测试、测试数据和测试脚本，不覆盖实现 Agent 正在维护的 ticket 单测。
+- 主控负责调度、依赖解锁、冲突仲裁、契约决策和最终验收；不默认编写串联代码。
 - 主控不能修改 Worker 正在负责的文件。
-- 主控将 ticket 标记为 `integration` 后，才能接管其文件进行串联。
+- 只有接口契约确实不一致时，主控才协调最小修复；修复仍由对应实现 Agent执行。
 - 同一文件不能同时分配给两个 Agent。
 
 ## 进度记录

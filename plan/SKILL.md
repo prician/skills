@@ -36,7 +36,7 @@ disable-model-invocation: true
 - `Blocked by`
 - 初始状态：`ready` 或 `blocked`
 - 是否有 `linear` 宽重构链
-- 生命周期：`ready/blocked → in-progress → integration → done`
+- 生命周期：`ready/blocked → in-progress → verifying → done`
 
 切片规则：
 
@@ -44,9 +44,9 @@ disable-model-invocation: true
 2. 第一个可开工切片优先形成 walking skeleton：用最小实现跑通从入口到结果的最短端到端主链路，先确认各层能串起来，再扩展功能。
 3. 以 3-6 个切片为软目标，实际数量以每个切片能否在一个 fresh context 内完成为准。
 4. 只有真正阻止开工的 ticket 才写入 `Blocked by`，不要把所有相关内容都算作阻塞。
-5. 存在同一文件、同一接口或同一状态源修改时，增加顺序边或标记必须由主 Agent 串联，不能假装可以并行。
+5. 存在同一文件、同一接口或同一状态源修改时，增加顺序边，让后片直接基于前片已验收的实现开发，不能假装可以并行。
 6. 所有 blocker ID 必须存在，依赖图不能有环，至少有一个 `ready` 节点。
-7. 宽重构使用 `linear` 链：先 expand，再分批迁移，最后 contract，并增加集成验证步骤；这条链不承诺每个中间 ticket 都能独立演示，但每个迁移批次必须保持现有行为不回归。
+7. 宽重构使用 `linear` 链：先 expand，再分批迁移，最后 contract，并增加最终回归验证步骤；这条链不承诺每个中间 ticket 都能独立演示，但每个迁移批次必须保持现有行为不回归。
 
 宽重构的典型例子：
 
@@ -74,6 +74,8 @@ disable-model-invocation: true
 
 - 建议归属：主 Agent 或子 Agent
 - 是否可并行以及原因
+- 开发单测边界：ticket 内由实现 Agent编写的单测文件和行为范围；完成后必须运行全量单测
+- 独立验收边界：质量 Agent优先验证的契约、集成、关键流程或回归行为；不重复逐 ticket运行全量单测
 - 测试边界（seam）：可从公共接口稳定观察行为的测试位置；优先沿用 PRD 的测试观察点，新增或降低 seam 时说明理由并重新确认
 - 验证方式或测试命令
 - 允许修改的文件或目录
@@ -86,12 +88,12 @@ disable-model-invocation: true
 
 1. 每个 ticket 必须能在一个 fresh context 内完成；超出时继续拆分。
 2. 子 Agent ticket 必须有明确文件边界，且不能与正在并行的其他 ticket 交叉。
-3. 无法保证文件隔离或接口稳定的工作归主 Agent。
+3. 无法保证文件隔离或接口稳定的工作必须拆分或标记为串行，不由主 Agent默认编写串联代码。
 4. `linear` 链、同文件冲突和接口未冻结的任务必须标记为不可并行。
 5. ticket 引用对应 User Story、Acceptance Criteria 和 `planning/design.md` 的契约章节，不复制完整接口内容。
 6. ticket 不写会快速过期的实现步骤或大段代码；需要保留的决策片段除外。
 7. 同一个 ticket 只能有一个核心用户结果。
-8. ticket 实现完成后先进入 `integration`，由主 Agent 判断能否立即串联；不要求等所有 ticket 完成。质量验证通过且主 Agent逐项确认验收标准后，才能进入 `done`。
+8. 实现 Agent完成实现、开发单测和全量单测后进入 `verifying`。质量 Agent按批次独立验证粗粒度行为，主 Agent逐项确认验收标准后，才能进入 `done`。
 9. Deferred 项不进入当前 ticket；要恢复必须先更新 PRD 并获得用户确认。
 
 阶段二完成后，向用户展示：
@@ -133,6 +135,8 @@ linear_chain: none
 ## Verification
 
 - 测试边界（seam）：
+- 开发单测范围：
+- 独立验收范围：
 - 验证方式或命令：
 
 ## File boundary
@@ -156,10 +160,9 @@ linear_chain: none
 - 实现摘要：
 - 修改文件：
 - 接口或契约变化：
-- 本地验证：
+- 开发单测与全量单测结果：
 - 验收标准逐项自验结果与证据：
-- 请求主 Agent 串联：
-- 集成前置条件：
+- 依赖接口的验收状态：
 - 风险：
 
 ## Acceptance result
@@ -170,7 +173,7 @@ linear_chain: none
 - 主 Agent确认：
 ```
 
-状态只使用 `ready`、`blocked`、`in-progress`、`integration`、`done`。
+状态只使用 `ready`、`blocked`、`in-progress`、`verifying`、`done`。
 
 `linear_chain` 使用 `none`、`expand`、`migrate`、`contract`、`integrate`。
 

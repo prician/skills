@@ -223,13 +223,13 @@ PRD 写入前必须通过以下检查：
 
 每个 ticket 使用稳定 ID，并维护：
 
-- `status`：`ready`、`blocked`、`in-progress`、`integration`、`done`
+- `status`：`ready`、`blocked`、`in-progress`、`verifying`、`done`
 - `blocked_by`：真正阻止开工的 ticket ID
 - `owner`：`main` 或 `worker`
 - `parallel_safe`：是否可与其他 ticket 并行
 - `linear_chain`：`none`、`expand`、`migrate`、`contract`、`integrate`
 
-默认使用纵向切片。无法保持每一步都可运行的宽重构使用 `linear` 链：
+默认使用纵向切片，允许后片依赖前片已验收的接口，不创建额外的 integration ticket。无法保持每一步都可运行的宽重构使用 `linear` 链：
 
 ```text
 expand → migrate batch → contract → integrate-and-verify
@@ -237,14 +237,14 @@ expand → migrate batch → contract → integrate-and-verify
 
 `linear` 链默认只能由单 Agent 顺序执行。只有批次之间不影响同一文件或接口时，才允许并行迁移。
 
-## 增量集成
 
-- 子 Agent 完成实现后提交 Handoff 摘要：修改文件、接口变化、本地验证、验收标准逐项自验结果与证据、串联请求、集成前置条件和风险。
-- 主 Agent 将实现完成的 ticket 标记为 `integration`，不直接标记为 `done`。
-- 主 Agent 维护 integration frontier，只串联接口稳定、文件没有被其他 Worker 占用且可以安全连接的 ticket 子集。
-- 增量集成不要求等待所有 ticket 完成；已完成的安全子集可以先串联，其他 Worker 继续执行。
-- 主 Agent 完成串联和集成冒烟后，调用 `scope: integration` 的质量验证。
-- 质量验证通过后，主 Agent逐项确认验收标准并写入 `Acceptance result`；验收结论为通过时，对应 ticket 才能进入 `done`；失败时退回修复并重新集成。
+## Ticket 完成与验证
+
+- 子 Agent 完成实现和 ticket 内单测后提交 Handoff 摘要：修改文件、接口变化、开发单测与全量单测结果、验收标准逐项自验结果与证据、依赖接口的验收状态和风险。
+- 主 Agent 将实现完成的 ticket 标记为 `verifying`，不直接标记为 `done`。
+- 主 Agent 按 Bug 复现、依赖门禁、高风险和普通切片的优先级维护验证队列，把可并行验证的 ticket组成批次。
+- 质量 Agent按批次做独立粗粒度验证，不从主 Agent接管文件，也不默认编写串联代码。
+- 质量验证通过后，主 Agent逐项确认验收标准并写入 `Acceptance result`；通过时对应 ticket 才能进入 `done`；失败时退回 `in-progress`。
 - 不设置固定的最终 integration ticket；最终完整主流程和验收由 `$verify` 重新执行。
 
 ## 开发与质量验证
@@ -256,11 +256,12 @@ expand → migrate batch → contract → integrate-and-verify
 - 多 Agent 模式：1 个主控 + 2-3 个实现 Worker + 1 个质量验证 Agent。
 - 用户确认执行批次和 Agent 分配后才启动 Agent，但不得超过数量上限。
 - 质量验证必须通过 model-invoked 的 `quality` Skill 调用；子 Agent 不可用时改为同一会话串行验证。
-- 实现 Worker 只完成自己的 ticket；主控维护 integration frontier，负责模块串联、接口处理和增量集成。
-- 质量验证支持 `ticket` 和 `integration` 两种范围；对应 ticket 完成增量集成和验证后才能标记为 `done`。
-- 质量验证只修改测试、测试数据和测试脚本，不修改产品代码。
-- 实现 Agent 必须自跑编译和局部冒烟；主 Agent 必须运行每次增量集成的冒烟测试。
-- `$verify` 负责最终完整主流程、联调和验收，不替代每次增量集成。
+- 实现 Worker 只完成自己的 ticket；后片 ticket 直接基于前片已验收接口开发。主控负责调度、依赖解锁、冲突仲裁、契约决策和最终验收，不默认编写串联代码。
+- 质量验证支持 `ticket` 和 `batch` 两种范围；对应 ticket 完成独立验证后才能标记为 `done`。
+- 实现 Agent负责 ticket 内单测，并在完成实现后运行全量单测；全量单测是提交门禁，不能推迟到 `$verify`。
+- 质量验证负责契约、跨切片集成、关键端到端流程、回归和独立验收证据；不逐 ticket重复运行全量单测，只在批次或依赖门禁处从干净环境复跑一次。
+- 质量验证只修改独立验收测试、测试数据和测试脚本，不修改产品代码，也不覆盖实现 Agent正在维护的 ticket 单测。
+- `$verify` 负责最终完整主流程、联调和验收，不替代每次批次验收。
 - 同一个失败最多修复两轮；仍失败停止并汇报。
 - 质量验证优先核心逻辑、接口契约和回归风险，不追求覆盖率。
 - 新功能不强制完整 TDD；Bug 修复必须先写复现失败的测试或可执行检查。
@@ -275,9 +276,9 @@ expand → migrate batch → contract → integrate-and-verify
 注意力检查点使用两套独立计数：
 
 - ticket 内：每完成 12 个任务，触发一次局部强提醒。切换 ticket 后重新计数。
-- 主 Agent：每完成 4 个主控任务，或持续执行约 45 分钟，触发一次全局强提醒。主控任务包括批次调度、Handoff 处理、增量集成、失败修复和阻塞处理。
+- 主 Agent：每完成 4 个主控任务，或持续执行约 45 分钟，触发一次全局强提醒。主控任务包括批次调度、Handoff 处理、验证批次管理、失败修复和阻塞处理。
 
-时间只在任务完成、状态切换、集成或验证结束等安全边界检查，不要求后台定时器，不打断正在运行的命令。多个条件同时满足时合并为一次检查，并分别更新对应基线。
+时间只在任务完成、状态切换或验证结束等安全边界检查，不要求后台定时器，不打断正在运行的命令。多个条件同时满足时合并为一次检查，并分别更新对应基线。
 
 检查点必须先保存续跑快照，再重读事实源，最后输出恢复后的下一步：
 
