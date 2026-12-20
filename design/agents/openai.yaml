@@ -1,5 +1,0 @@
-interface:
-  display_name: "整体技术方案"
-  short_description: "在切片前确认技术选型、模块边界、核心接口和主要风险"
-policy:
-  allow_implicit_invocation: false

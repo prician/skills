@@ -6,7 +6,7 @@
 
 ## 特性
 
-- 7 个阶段 Skill，覆盖选题、规格、设计、计划、开发、质量验证和验收；另有只读的 `$ask-prician` 提示下一步
+- 6 个阶段 Skill，覆盖选题、规格、整体方案与切片、开发、质量验证和验收；另有只读的 `$ask-prician` 提示下一步
 - 新项目和已有 App 局部迭代使用不同路径
 - 共享 `workflow-rules.md`，避免每个 Skill 重复维护
 - 当前阶段确认后自动创建 `planning/` 和 `planning/process.md`
@@ -26,8 +26,7 @@
 |---|---|
 | `$choose` | 比较题目并辅助确定最终选题 |
 | `$spec` | 梳理需求、PRD、已有应用变更简报和视觉方向 |
-| `$design` | 确认整体技术方案、模块边界、核心接口和主要风险 |
-| `$plan` | 生成纵向切片 DAG，确认后为每个 ticket 生成独立执行文件 |
+| `$plan` | 先确认整体技术方案、模块边界和核心接口，再生成纵向切片 DAG 并为每个 ticket 生成独立执行文件 |
 | `$implement` | 按 ticket 阻塞图协调主 Agent、子 Agent 和质量验证完成开发 |
 | `$quality` | 独立编写并运行针对性测试、契约测试和关键回归检查 |
 | `$verify` | 执行最终联调、回归、验收和演示检查 |
@@ -40,7 +39,8 @@
 - **v2.1**：加入 ticket 内任务与主 Agent 双维度注意力检查点、续跑快照和上下文恢复。
 - **v2.2**：新增只读 `$ask-prician`，用于恢复当前进度并提示下一步 Skill。
 - **v2.3**：升级需求规格流程，加入 frontier 访谈、User Stories、术语和验收追溯。
-- **v2.4（当前）**：改为依赖纵向切片直达独立验收，开发 Agent负责单测与全量测试门禁，质量 Agent按批次做粗粒度验收。
+- **v2.4**：改为依赖纵向切片直达独立验收，开发 Agent负责单测与全量测试门禁，质量 Agent按批次做粗粒度验收。
+- **v2.5（当前）**：合并 `$design` 与 `$plan`；`$plan` 按「整体技术方案 → 纵向切片 DAG → 逐 ticket 明细」三个阶段推进，消除两者的职责重叠。
 
 ## 工作流
 
@@ -49,7 +49,6 @@
 ```text
 → $choose
 → $spec
-→ $design
 → $plan
 → $implement
 → $verify
@@ -67,7 +66,7 @@
 → $verify
 ```
 
-涉及交互、状态或接口变化时，按需插入 `$design`；需要跨模块并行时再插入 `$plan`。
+涉及交互、状态或接口变化时按需插入 `$plan` 的整体方案阶段；需要跨模块并行时再继续到切片与 ticket。
 
 PRD 主体确认后，Skill 会询问是否需要设计风格建议；需要时从 Dribbble 提供 3-5 个参考，用户最终确认后写入 PRD。
 
@@ -75,14 +74,15 @@ PRD 主体确认后，Skill 会询问是否需要设计风格建议；需要时�
 
 任何阶段都可以调用 `$ask-prician`。它读取 `planning/process.md`、ticket 状态和关键产物，只告诉你当前阶段和下一步该调用哪个 Skill，不会修改文件或自动推进流程。
 
-## 切片与 Ticket
+## 整体方案与切片
 
-`$plan` 使用两次确认：
+`$plan` 分三个阶段，每段获得确认后才继续：
 
-1. 确认纵向切片 DAG、阻塞边和验收标准。
-2. 确认每个 ticket 的文件边界、主/子 Agent 归属和验证方式。
+1. 整体技术方案：确认后写入 `planning/architecture.md` 和 `planning/design.md`。
+2. 纵向切片 DAG：确认阻塞边和验收标准。
+3. 逐 ticket 明细：确认每个 ticket 的文件边界、主/子 Agent 归属和验证方式。
 
-确认后在 `planning/tickets/` 中为每个 ticket 创建独立文件，不创建合并的 tasks 或 tickets 总表。主 Agent 只派发所有 blocker 都已完成的 ticket。
+阶段三确认后在 `planning/tickets/` 中为每个 ticket 创建独立文件，不创建合并的 tasks 或 tickets 总表。主 Agent 只派发所有 blocker 都已完成的 ticket。
 
 宽重构使用 `expand → migrate → contract → integrate-and-verify` 的 `linear` 链，不强行制造可独立演示的中间切片；这类工作默认由单 Agent 顺序执行。
 
@@ -148,7 +148,7 @@ planning/
 git clone https://github.com/prician/skills.git
 cd skills
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R choose spec design plan implement quality verify ask-prician \
+cp -R choose spec plan implement quality verify ask-prician \
   "${CODEX_HOME:-$HOME/.codex}/skills/"
 cp workflow-rules.md "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
@@ -177,7 +177,6 @@ Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`�
 │   ├── SKILL.md
 │   └── agents/openai.yaml
 ├── spec/
-├── design/
 ├── plan/
 ├── implement/
 ├── quality/

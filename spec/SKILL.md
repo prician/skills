@@ -16,13 +16,13 @@ disable-model-invocation: true
 
 ## 目标
 
-把模糊想法整理成一份可执行的“产品决策契约”：后续 `$design`、`$plan`、`$implement` 和 `$verify` 都能从 PRD 得到同一套问题、用户价值、范围、业务规则、验收标准和暂缓事项。
+把模糊想法整理成一份可执行的“产品决策契约”：后续 `$plan`、`$implement` 和 `$verify` 都能从 PRD 得到同一套问题、用户价值、范围、业务规则、验收标准和暂缓事项。
 
 ## 先判断模式
 
-- **新项目或大功能**：完整梳理需求并生成 PRD，完成后进入 `$design`。
+- **新项目或大功能**：完整梳理需求并生成 PRD，完成后进入 `$plan`。
 - **已有 App 的局部变更**：不重写完整 PRD，只整理变更简报；纯视觉或单组件改动可直接进入 `$implement`。
-- 交互、状态或接口变化需要技术方案时，先进入 `$design`。
+- 交互、状态或接口变化需要技术方案时，先进入 `$plan`。
 - 无法判断时只问一个模式归类问题，不要自行扩大范围。
 
 ## 用户提供现成文档
@@ -145,5 +145,5 @@ As an <actor>, I want <feature>, so that <benefit>.
 1. 创建或更新 `planning/prd.md`，使用 `../workflow-rules.md` 的 PRD 结构。
 2. 更新 `planning/process.md` 的当前状态并追加一行摘要。
 3. 不把讨论过程、开发记录或测试记录写入 PRD。
-4. 新项目提示下一步使用 `$design`；局部变更根据影响提示使用 `$design` 或 `$implement`。
+4. 新项目提示下一步使用 `$plan`；局部变更根据影响提示使用 `$plan` 或 `$implement`。
 5. 不要自动进入下一阶段。

@@ -1,28 +1,68 @@
 ---
 name: plan
-description: "把已确认 PRD 和整体技术方案拆成带阻塞依赖的纵向切片，并为每个 ticket 生成独立执行文件。仅在用户显式调用时使用。"
+description: "先确认整体技术方案与核心接口，再拆成带阻塞依赖的纵向切片，并为每个 ticket 生成独立执行文件。仅在用户显式调用时使用。"
 disable-model-invocation: true
 ---
 
-# 切片与 Ticket 计划
+# 整体方案与切片计划
 
 ## 执行前
 
 1. 完整读取 `../workflow-rules.md`。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
-4. 读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md` 和已有 ticket；把 PRD 的 P0 User Story、验收标准、Deferred ID、Out of Scope 和测试观察点作为切片输入。
-5. 如果 PRD 缺失，停止计划并提示先执行 `$spec`。
-6. 如果整体技术方案缺失，停止计划并提示先执行 `$design`。
+4. 读取 `planning/prd.md`、已有的 `planning/architecture.md`、`planning/design.md`、`planning/tickets/` 和相关代码；把 PRD 的 P0 User Story、验收标准、Deferred ID、Out of Scope 和测试观察点作为输入。
+5. 如果 PRD 缺失，停止本阶段，询问用户是否能提供现成 PRD 或需求文档；按共享规则整理、确认并写入后才继续；用户没有文档时提示先执行 `$spec`，不要猜测需求。
+6. PRD 中已确认的产品决策、暂缓项和 Out of Scope 不得被技术方案静默覆盖；发生冲突时停止并询问用户。
 7. 已有 App 的单个组件迭代且不涉及跨模块依赖或接口变化时，可以跳过本阶段。
-8. 本阶段只做切片、ticket 和执行计划，不写产品代码，不自动进入开发。
-9. 所有写入、生成 ticket 和 Agent 分配方案都必须先展示并取得用户确认。
+8. 本 Skill 按三个阶段推进：整体技术方案 → 纵向切片 DAG → 逐 ticket 细化。每一段都必须先展示，等用户确认后再进入下一段。
+9. 本阶段只做方案、切片、ticket 和执行计划，不写产品代码，不自动进入开发。
+10. 所有写入、生成 ticket 和 Agent 分配方案都必须先展示并取得用户确认。
 
 ## 目标
 
-把已确认需求和技术边界变成可计算的 ticket DAG：主 Agent 能根据阻塞关系找到可开工任务，子 Agent 能只读取一个 ticket 和相关上下文完成工作。
+先确认足够稳定的整体技术方向和核心接口，避免切片依赖尚未决定的模块边界；再把已确认需求和技术边界变成可计算的 ticket DAG：主 Agent 能根据阻塞关系找到可开工任务，子 Agent 能只读取一个 ticket 和相关上下文完成工作。
 
-## 阶段一：纵向切片 DAG
+## 阶段一：整体技术方案
+
+先向用户展示方案。只有用户确认后才写入。
+
+`planning/architecture.md` 只保留：
+
+- 技术选型
+- 整体结构
+- 关键依赖
+- 已验证与未验证事项
+- 最大技术风险
+- 方案选择理由
+
+`planning/design.md` 只保留整体设计所需内容：
+
+- 页面、组件和模块职责
+- 模块边界与依赖方向
+- 数据与状态流向
+- 核心数据结构以及模块间/对外接口骨架
+- 错误处理和 Mock 数据规则
+- 跨模块约束和测试边界候选；优先沿用 PRD 的测试观察点，新增或降低 seam 时说明理由
+- 后续切片必须遵守的设计约束
+
+阶段一不写：
+
+- ticket 明细和 Agent 分工
+- 逐切片测试命令
+- 逐文件修改清单
+- 实施进度和 Agent 执行记录
+
+文档规则：
+
+- 只维护一个 `planning/design.md`。
+- 不创建 designV2、designV3、design.md.md 或其他重复版本。
+- 方案变化直接修改唯一文件，历史交给 Git。
+- 不把执行记录写入 design.md。
+
+阶段一完成后，向用户展示整体方案并等待确认。确认后创建或更新 `planning/architecture.md`、`planning/design.md`，更新 `planning/process.md`，再进入阶段二。
+
+## 阶段二：纵向切片 DAG
 
 先把 PRD 拆成纵向切片，不按前端、后端、数据库横向拆。
 
@@ -56,7 +96,7 @@ disable-model-invocation: true
 
 这类工作不强行做普通纵向切片。`linear` 链默认只能由单 Agent 顺序执行，只有批次彼此独立且不影响同一文件时，才允许并行迁移。
 
-阶段一完成后，向用户展示：
+阶段二完成后，向用户展示：
 
 - 最短可演示主链路
 - walking skeleton
@@ -64,11 +104,11 @@ disable-model-invocation: true
 - P0、Deferred ID 与 Out of Scope
 - `linear` 链和原因
 
-等待用户确认。用户未确认前，不进入阶段二，也不写 ticket。
+等待用户确认。用户未确认前，不进入阶段三，也不写 ticket。
 
-## 阶段二：逐切片细化并生成 ticket
+## 阶段三：逐切片细化并生成 ticket
 
-只有阶段一确认后，才逐切片补齐执行信息。
+只有阶段二确认后，才逐切片补齐执行信息。
 
 每个 ticket 至少确定：
 
@@ -96,7 +136,7 @@ disable-model-invocation: true
 8. 实现 Agent完成实现、开发单测和全量单测后进入 `verifying`。质量 Agent按批次独立验证粗粒度行为，主 Agent逐项确认验收标准后，才能进入 `done`。
 9. Deferred 项不进入当前 ticket；要恢复必须先更新 PRD 并获得用户确认。
 
-阶段二完成后，向用户展示：
+阶段三完成后，向用户展示：
 
 - ticket 文件清单
 - 每个 ticket 的建议归属和并行性
@@ -188,8 +228,9 @@ linear_chain: none
 
 ## 禁止事项
 
-- 不写完整技术架构。
+- 不跳过阶段一直接切片或创建 ticket。
 - 不绕过已确认的整体技术方案。
 - 不设计多个并行版本。
 - 不为并行增加没有必要的 Agent。
 - 不在用户确认前创建 ticket 或启动后续执行。
+- 不写产品代码，不自动进入开发或下一阶段。

@@ -34,7 +34,7 @@ disable-model-invocation: true
 冲突/阻塞：
 ```
 
-“下一步”只给出一个明确 Skill，例如 `$spec`、`$design`、`$plan`、`$implement` 或 `$verify`。如果最终验收已完成，写“无后续阶段”。
+“下一步”只给出一个明确 Skill，例如 `$spec`、`$plan`、`$implement` 或 `$verify`。如果最终验收已完成，写“无后续阶段”。
 
 ## 完成条件
 

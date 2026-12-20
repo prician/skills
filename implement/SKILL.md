@@ -13,12 +13,11 @@ disable-model-invocation: true
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
 4. 读取 `planning/prd.md`、`planning/design.md`、`planning/tickets/` 中的 ticket 状态，当前可执行 ticket 指向的相关代码，以及已有的 `planning/todos.md`。
 5. 如果 PRD 缺失，停止开发并提示先执行 `$spec`。
-6. 如果整体技术方案缺失，提示先执行 `$design`。
-7. 如果 ticket 计划缺失，提示先执行 `$plan`。
-8. 已有 App 的局部小改动没有 ticket 时，只读取需求简报或相关设计段落；仍应先确认执行范围。
-9. 不读取无关 ticket、其他阶段 Prompt 或完整聊天记录。
-10. 不修改已确认范围，不自动进入 `$verify`。
-11. 不根据聊天记录猜测任务进度；以 ticket、`todos.md` 和实际产物为准。
+6. 如果整体技术方案或 ticket 计划缺失，提示先执行 `$plan`。
+7. 已有 App 的局部小改动没有 ticket 时，只读取需求简报或相关设计段落；仍应先确认执行范围。
+8. 不读取无关 ticket、其他阶段 Prompt 或完整聊天记录。
+9. 不修改已确认范围，不自动进入 `$verify`。
+10. 不根据聊天记录猜测任务进度；以 ticket、`todos.md` 和实际产物为准。
 
 ## 执行前确认
 
