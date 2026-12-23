@@ -1,6 +1,6 @@
 # Workflow Skills
 
-面向 Codex 和 Claude Code 的轻量开发工作流。
+面向 Codex、Claude Code 和 omp 的轻量开发工作流。
 
 每个阶段先展示方案，确认后再写文件或启动 Agent，开发任务按 ticket 依赖图执行。
 
@@ -40,7 +40,8 @@
 - **v2.2**：新增只读 `$ask-prician`，用于恢复当前进度并提示下一步 Skill。
 - **v2.3**：升级需求规格流程，加入 frontier 访谈、User Stories、术语和验收追溯。
 - **v2.4**：改为依赖纵向切片直达独立验收，开发 Agent负责单测与全量测试门禁，质量 Agent按批次做粗粒度验收。
-- **v2.5（当前）**：合并 `$design` 与 `$plan`；`$plan` 按「整体技术方案 → 纵向切片 DAG → 逐 ticket 明细」三个阶段推进，消除两者的职责重叠。
+- **v2.5**：合并 `$design` 与 `$plan`；`$plan` 按「整体技术方案 → 纵向切片 DAG → 逐 ticket 明细」三个阶段推进，消除两者的职责重叠。
+- **v2.6（当前）**：支持 omp；可直接通过 omp marketplace 安装，Skill 调用、自动调用和下一步提示按宿主语法输出。
 
 ## 工作流
 
@@ -166,7 +167,16 @@ claude plugin marketplace add prician/skills
 claude plugin install ai-dev-workflow-skills@prician
 ```
 
-Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`、`$spec`。
+### omp
+
+```bash
+omp plugin marketplace add prician/skills
+omp plugin install ai-dev-workflow-skills@prician
+```
+
+Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`、`$spec`；omp 使用 `/skill:choose`、`/skill:spec`（模型自动调用读取 `skill://choose`、`skill://quality`）。
+
+下文的 `$choose`、`$spec` 等表示 Skill 名称；实际调用语法按当前宿主输出，见 `workflow-rules.md` 的「Skill 调用方式」。
 
 ## 目录结构
 
@@ -184,7 +194,7 @@ Claude Code 使用 `/choose`、`/spec` 等斜杠命令；Codex 使用 `$choose`�
 └── ask-prician/
 ```
 
-`workflow-rules.md` 是所有 Skill 共享的工作流规则。每个 Skill 执行前都会先读取它。
+`workflow-rules.md` 是所有 Skill 共享的工作流规则。每个 Skill 执行前都会先读取它（相对该 Skill 的 `SKILL.md` 所在目录）。
 
 ## 设计原则
 

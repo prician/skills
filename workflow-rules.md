@@ -4,6 +4,20 @@
 
 如果目标项目根目录还有自己的 `agents.md` 或 `AGENTS.md`，再额外读取；项目自身规则优先于本文件。
 
+## Skill 调用方式
+
+不同宿主的调用语法不同；向用户提示调用 Skill 时必须使用当前宿主的语法：
+
+| 宿主 | 调用 Skill `<name>` |
+|---|---|
+| omp | `/skill:<name>`；模型自动调用时读取 `skill://<name>` |
+| Claude Code | `/<name>` |
+| Codex | `$<name>` |
+
+- 无法判断宿主时只写 Skill 名称，不要输出 `$<name>`；omp 会把以 `$` 开头的输入当作本地命令执行。
+- 本文件和其他 Skill 中的 `$spec`、`$plan`、`$implement` 等只是 Skill 名称简写，不是要原样输出给用户的调用语法。
+- Skill 中的相对路径（如 `../workflow-rules.md`）始终相对该 Skill 的 `SKILL.md` 所在目录解析；omp 中不要通过 `skill://<name>/../...` 访问上级目录。
+
 ## 工作模式
 
 - **新项目或大功能**：完整执行选题、需求规格、整体技术方案、切片生成 ticket、开发、质量验证和最终验收。

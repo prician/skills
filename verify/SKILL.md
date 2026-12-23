@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## 执行前
 
-1. 完整读取 `../workflow-rules.md`。
+1. 完整读取 `../workflow-rules.md`（相对本 `SKILL.md` 所在目录）。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
 4. 新项目读取 `planning/prd.md`、`planning/architecture.md`、`planning/design.md`、`planning/tickets/` 和相关代码。

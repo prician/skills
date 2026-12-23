@@ -8,11 +8,11 @@ disable-model-invocation: true
 
 ## 执行前
 
-1. 完整读取 `../workflow-rules.md`。
+1. 完整读取 `../workflow-rules.md`（相对本 `SKILL.md` 所在目录）。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
 4. 读取 `planning/prd.md`、已有的 `planning/architecture.md`、`planning/design.md`、`planning/tickets/` 和相关代码；把 PRD 的 P0 User Story、验收标准、Deferred ID、Out of Scope 和测试观察点作为输入。
-5. 如果 PRD 缺失，停止本阶段，询问用户是否能提供现成 PRD 或需求文档；按共享规则整理、确认并写入后才继续；用户没有文档时提示先执行 `$spec`，不要猜测需求。
+5. 如果 PRD 缺失，停止本阶段，询问用户是否能提供现成 PRD 或需求文档；按共享规则整理、确认并写入后才继续；用户没有文档时提示先执行 `spec` Skill（按当前宿主给出调用语法），不要猜测需求。
 6. PRD 中已确认的产品决策、暂缓项和 Out of Scope 不得被技术方案静默覆盖；发生冲突时停止并询问用户。
 7. 已有 App 的单个组件迭代且不涉及跨模块依赖或接口变化时，可以跳过本阶段。
 8. 本 Skill 按三个阶段推进：整体技术方案 → 纵向切片 DAG → 逐 ticket 细化。每一段都必须先展示，等用户确认后再进入下一段。
@@ -224,7 +224,7 @@ linear_chain: none
 1. 创建 `planning/tickets/`，并按 ticket 拆分文件。
 2. 在 `planning/design.md` 中维护 ticket 目录索引，只链接 ticket 文件，不复制 ticket 内容。
 3. 更新 `planning/process.md` 的当前状态并追加一行摘要。
-4. 提示下一步使用 `$implement`，不要自动执行。
+4. 提示下一步使用 `implement` Skill，并按当前宿主给出调用语法（见 `../workflow-rules.md`），不要自动执行。
 
 ## 禁止事项
 

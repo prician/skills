@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## 执行前
 
-1. 完整读取 `../workflow-rules.md`。
+1. 完整读取 `../workflow-rules.md`（相对本 `SKILL.md` 所在目录）。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 本 Skill 只读：不得创建或修改文件，不得启动 Agent，不得调用或推进下一阶段。
 4. 如果存在，读取 `planning/process.md`、`planning/todos.md` 和 `planning/tickets/` 中与状态相关的信息；只确认 `planning/prd.md`、`planning/architecture.md`、`planning/design.md` 是否存在，不读取无关文档和代码。
@@ -34,7 +34,7 @@ disable-model-invocation: true
 冲突/阻塞：
 ```
 
-“下一步”只给出一个明确 Skill，例如 `$spec`、`$plan`、`$implement` 或 `$verify`。如果最终验收已完成，写“无后续阶段”。
+“下一步”只给出一个明确 Skill（例如 `spec`、`plan`、`implement` 或 `verify`），并按当前宿主输出调用语法（见 `../workflow-rules.md` 的 Skill 调用方式）。如果最终验收已完成，写“无后续阶段”。
 
 ## 完成条件
 

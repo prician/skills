@@ -7,7 +7,7 @@ description: "独立验证单个 ticket 或同一验证批次，编写并运行�
 
 ## 执行前
 
-1. 完整读取 `../workflow-rules.md`。
+1. 完整读取 `../workflow-rules.md`（相对本 `SKILL.md` 所在目录）。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
 4. 读取 Quality Kickoff，确认本次 `scope` 是 `ticket` 还是 `batch`。

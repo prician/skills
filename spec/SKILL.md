@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## 执行前
 
-1. 完整读取 `../workflow-rules.md`。
+1. 完整读取 `../workflow-rules.md`（相对本 `SKILL.md` 所在目录）。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
 4. 读取已有 PRD、相关需求文档和相关代码（如果存在）。
@@ -145,5 +145,5 @@ As an <actor>, I want <feature>, so that <benefit>.
 1. 创建或更新 `planning/prd.md`，使用 `../workflow-rules.md` 的 PRD 结构。
 2. 更新 `planning/process.md` 的当前状态并追加一行摘要。
 3. 不把讨论过程、开发记录或测试记录写入 PRD。
-4. 新项目提示下一步使用 `$plan`；局部变更根据影响提示使用 `$plan` 或 `$implement`。
+4. 新项目提示下一步使用 `plan` Skill；局部变更根据影响提示使用 `plan` 或 `implement` Skill；同时按当前宿主给出调用语法（见 `../workflow-rules.md`）。
 5. 不要自动进入下一阶段。

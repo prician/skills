@@ -8,12 +8,12 @@ disable-model-invocation: true
 
 ## 执行前
 
-1. 完整读取 `../workflow-rules.md`。
+1. 完整读取 `../workflow-rules.md`（相对本 `SKILL.md` 所在目录）。
 2. 如果目标项目根目录存在 `agents.md` 或 `AGENTS.md`，再完整读取。
 3. 确保目标项目存在 `planning/` 和 `planning/process.md`；不存在时按共享规则创建。
 4. 读取 `planning/prd.md`、`planning/design.md`、`planning/tickets/` 中的 ticket 状态，当前可执行 ticket 指向的相关代码，以及已有的 `planning/todos.md`。
-5. 如果 PRD 缺失，停止开发并提示先执行 `$spec`。
-6. 如果整体技术方案或 ticket 计划缺失，提示先执行 `$plan`。
+5. 如果 PRD 缺失，停止开发并提示先执行 `spec` Skill。
+6. 如果整体技术方案或 ticket 计划缺失，提示先执行 `plan` Skill。
 7. 已有 App 的局部小改动没有 ticket 时，只读取需求简报或相关设计段落；仍应先确认执行范围。
 8. 不读取无关 ticket、其他阶段 Prompt 或完整聊天记录。
 9. 不修改已确认范围，不自动进入 `$verify`。
@@ -60,7 +60,7 @@ Agent 数量上限：
 - 单 Agent 模式：1 个实现 Agent + 1 个质量验证 Agent。
 - 多 Agent 模式：1 个主控 + 2-3 个实现 Worker + 1 个质量验证 Agent。
 
-用户确认执行模式后才创建 Agent。质量验证必须通过 model-invoked 的 `quality` Skill 调用，不能跳过。
+用户确认执行模式后才创建 Agent。质量验证必须通过 model-invoked 的 `quality` Skill 调用，不能跳过；omp 中由模型读取 `skill://quality`。
 
 ## 执行任务与注意力检查点
 
@@ -259,4 +259,4 @@ Agent 数量上限：
 
 所有当前批次 ticket 完成后停止并汇报，不自动进入 `$verify`。
 
-已有 App 的小改动完成后，提示用户进行针对性验证或显式调用 `$verify`。
+已有 App 的小改动完成后，提示用户进行针对性验证或显式调用 `verify` Skill，并按当前宿主给出调用语法（见 `../workflow-rules.md`）。
